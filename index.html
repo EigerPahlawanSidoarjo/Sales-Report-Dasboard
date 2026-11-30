@@ -677,7 +677,17 @@ $('assessmentForm').addEventListener('submit',e=>{
  $('assessmentForm').hidden=true;$('assessmentPassword').value='';authenticatedAssessmentName='';
  $('assessmentAuthMessage').textContent='';$('assessmentSubmitMessage').textContent='Assessment tersimpan. Mengirim ke rekap bersama…';
  renderAssessmentRecords();
- if(assessmentSyncUrl()){pushAssessmentRows([record]).then(()=>syncAssessmentData(false)).catch(err=>setAssessmentSyncStatus('Data tersimpan lokal, tetapi pengiriman cloud gagal: '+err.message,true));}
+ if(assessmentSyncUrl()){
+  setAssessmentSyncStatus('Mengirim hasil assessment ke database bersama…');
+  pushAssessmentRows([record]).then(()=>{
+   $('assessmentSubmitMessage').textContent='Berhasil tersimpan di database bersama. Perangkat lain dapat melihat setelah memuat ulang rekap.';
+   setAssessmentSyncStatus('Berhasil: hasil assessment sudah terverifikasi tersimpan di Google Spreadsheet bersama.');
+   return syncAssessmentData(false);
+  }).catch(err=>{
+   $('assessmentSubmitMessage').textContent='Belum tersinkron ke perangkat lain. Data masih tersimpan di perangkat ini.';
+   setAssessmentSyncStatus('GAGAL mengirim ke cloud: '+err.message,true);
+  });
+ }
  else {setAssessmentSyncStatus('Belum terhubung ke penyimpanan bersama. Data ini hanya ada di perangkat pengisi sampai URL Web App disetel.',true);$('assessmentSubmitMessage').textContent='Tersimpan di HP ini saja — belum masuk ke rekap bersama.';}
 });
 $('assessmentExport').addEventListener('click',()=>{
