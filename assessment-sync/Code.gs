@@ -1,7 +1,6 @@
 /**
  * EIGER 2077 - Self Assessment Cloud Sync
- * Spreadsheet bersama: Self Assessment Eiger 2077
- * Deploy: Web app | Execute as: Me | Who has access: Anyone
+ * Semua perangkat menggunakan satu spreadsheet pusat.
  */
 const ASSESSMENT_SPREADSHEET_ID = '1ViIjtWB2b4MzfJ6HqgWweE1DNMkrrxiBpa2p0Izr3PU';
 const ASSESSMENT_SHEET_NAME = 'AssessmentData';
@@ -12,12 +11,12 @@ function assessmentSheet_() {
   let sheet = ss.getSheetByName(ASSESSMENT_SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(ASSESSMENT_SHEET_NAME);
   if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, ASSESSMENT_HEADERS.length).setValues([ASSESSMENT_HEADERS]);
+    sheet.getRange(1, 1, 1, 3).setValues([ASSESSMENT_HEADERS]);
     sheet.setFrozenRows(1);
   } else {
-    const headers = sheet.getRange(1, 1, 1, ASSESSMENT_HEADERS.length).getDisplayValues()[0];
+    const headers = sheet.getRange(1, 1, 1, 3).getDisplayValues()[0];
     if (headers[0] !== 'ID' || headers[1] !== 'Record JSON') {
-      throw new Error('Header sheet AssessmentData tidak sesuai. Gunakan kolom A: ID, B: Record JSON, C: Synced At.');
+      throw new Error('Header AssessmentData harus: ID | Record JSON | Synced At');
     }
   }
   return sheet;
@@ -37,49 +36,55 @@ function output_(payload, callback) {
 }
 
 function doGet(e) {
-  const params = e && e.parameter ? e.parameter : {};
-  const callback = params.callback || '';
+  const p = e && e.parameter ? e.parameter : {};
+  const callback = p.callback || '';
   try {
     const sheet = assessmentSheet_();
-    if (params.action === 'ping') {
+    if (p.action === 'ping') {
+      const props = PropertiesService.getScriptProperties();
       return output_({
         ok: true,
         service: 'EIGER2077_ASSESSMENT_SYNC',
         spreadsheet: ASSESSMENT_SPREADSHEET_ID,
         sheet: ASSESSMENT_SHEET_NAME,
         lastRow: sheet.getLastRow(),
+        lastPostAt: props.getProperty('LAST_POST_AT') || '',
+        lastPostStatus: props.getProperty('LAST_POST_STATUS') || 'Belum ada POST diterima',
+        lastPostAdded: props.getProperty('LAST_POST_ADDED') || '0',
         time: new Date().toISOString()
       }, callback);
     }
-
-    const lastRow = sheet.getLastRow();
     const records = [];
+    const lastRow = sheet.getLastRow();
     if (lastRow > 1) {
-      const values = sheet.getRange(2, 1, lastRow - 1, 2).getValues();
-      values.forEach(row => {
+      sheet.getRange(2, 1, lastRow - 1, 2).getValues().forEach(row => {
         if (!row[1]) return;
         try {
           const record = JSON.parse(String(row[1]));
           record.id = assessmentId_(record);
           records.push(record);
-        } catch (parseError) {
-          // Lewati baris JSON rusak; data lain tetap dibaca.
-        }
+        } catch (err) {}
       });
     }
-    return output_({ ok: true, records: records, count: records.length }, callback);
+    return output_({ok:true, records:records, count:records.length}, callback);
   } catch (err) {
-    return output_({ ok: false, error: String(err.message || err), records: [] }, callback);
+    return output_({ok:false, error:String(err.message || err), records:[]}, callback);
   }
 }
 
 function doPost(e) {
   let lock;
+  const props = PropertiesService.getScriptProperties();
   try {
     const raw = e && e.postData ? e.postData.contents : '';
-    const payload = JSON.parse(raw || '{}');
+    let payload;
+    try { payload = JSON.parse(raw || '{}'); }
+    catch (parseErr) {
+      const form = e && e.parameter ? e.parameter : {};
+      payload = JSON.parse(form.payload || '{}');
+    }
     if (payload.action !== 'append' || !Array.isArray(payload.records)) {
-      throw new Error('Format kiriman tidak valid. action harus append dan records harus berupa array.');
+      throw new Error('Payload tidak valid: action=append dan records=array wajib ada.');
     }
 
     const sheet = assessmentSheet_();
@@ -89,13 +94,16 @@ function doPost(e) {
     const existingIds = new Set();
     const lastRow = sheet.getLastRow();
     if (lastRow > 1) {
-      sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues()
-        .forEach(row => existingIds.add(String(row[0])));
+      sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues().forEach(row => existingIds.add(String(row[0])));
     }
 
     const newRows = [];
+    let rejected = 0;
     payload.records.forEach(record => {
-      if (!record || !record.name || !record.submittedAt || !Array.isArray(record.answers)) return;
+      if (!record || !record.name || !record.submittedAt || !Array.isArray(record.answers)) {
+        rejected++;
+        return;
+      }
       const id = assessmentId_(record);
       if (existingIds.has(id)) return;
       record.id = id;
@@ -107,18 +115,25 @@ function doPost(e) {
       sheet.getRange(sheet.getLastRow() + 1, 1, newRows.length, 3).setValues(newRows);
       SpreadsheetApp.flush();
     }
-    return output_({ ok: true, added: newRows.length, total: existingIds.size });
+    const status = 'OK: diterima ' + payload.records.length + ', ditambahkan ' + newRows.length + ', ditolak ' + rejected;
+    props.setProperties({
+      LAST_POST_AT: new Date().toISOString(),
+      LAST_POST_STATUS: status,
+      LAST_POST_ADDED: String(newRows.length)
+    });
+    return output_({ok:true, added:newRows.length, rejected:rejected, total:existingIds.size});
   } catch (err) {
-    return output_({ ok: false, error: String(err.message || err) });
+    props.setProperties({
+      LAST_POST_AT: new Date().toISOString(),
+      LAST_POST_STATUS: 'ERROR: ' + String(err.message || err),
+      LAST_POST_ADDED: '0'
+    });
+    return output_({ok:false, error:String(err.message || err)});
   } finally {
     if (lock && lock.hasLock()) lock.releaseLock();
   }
 }
 
-/**
- * Jalankan sekali dari editor Apps Script untuk meminta izin spreadsheet.
- * Setelah berhasil, deploy ulang sebagai Web App versi baru.
- */
 function testConnection() {
   const sheet = assessmentSheet_();
   Logger.log('Koneksi OK. Spreadsheet: ' + ASSESSMENT_SPREADSHEET_ID);
