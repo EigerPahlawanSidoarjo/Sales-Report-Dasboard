@@ -400,7 +400,7 @@ const ASSESSMENT_STORAGE_KEY='eiger2077_sales_team_assessments_v1';
 const ASSESSMENT_SYNC_URL_KEY='eiger2077_assessment_sync_url_v1';
 // Isi URL deployment /exec ini satu kali setelah Apps Script selesai di-deploy; berlaku untuk semua perangkat.
 const ASSESSMENT_SYNC_URL_DEFAULT='https://script.google.com/macros/s/AKfycbxyZApNwhUNgDXrN824vorc_ApK6_skvb6KRizQD1FSRCyiLcSnw4ZH0nTIMbKPBWe1/exec';
-function assessmentSyncUrl(){return ASSESSMENT_SYNC_URL_DEFAULT||localStorage.getItem(ASSESSMENT_SYNC_URL_KEY)||''}
+function assessmentSyncUrl(){return (localStorage.getItem(ASSESSMENT_SYNC_URL_KEY)||'').trim()||ASSESSMENT_SYNC_URL_DEFAULT||''}
 function assessmentRecordId(r){return r.id||[r.name,r.period,r.week||'',r.submittedAt].join('|')}
 function normalizeAssessmentRecord(r){return {...r,id:assessmentRecordId(r)}}
 function mergeAssessmentRows(a,b){
