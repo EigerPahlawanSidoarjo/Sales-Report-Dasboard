@@ -424,7 +424,15 @@ function assessmentJsonp(url){
 async function pushAssessmentRows(rows){
  const url=assessmentSyncUrl();if(!url)throw new Error('URL Web App belum diatur.');
  const payload=rows.map(normalizeAssessmentRecord);
- await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'append',records:payload})});
+ if(!payload.length)return;
+ // Kirim sebagai text/plain agar Apps Script menerima request tanpa preflight CORS.
+ await fetch(url,{method:'POST',mode:'no-cors',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'append',records:payload})});
+ // Verifikasi dengan membaca ulang cloud; mode no-cors tidak membuka isi respons POST.
+ const check=await assessmentJsonp(url);
+ if(!check||check.ok!==true||!Array.isArray(check.records))throw new Error(check&&check.error?check.error:'Tidak dapat memverifikasi penyimpanan cloud.');
+ const saved=new Set(check.records.map(assessmentRecordId));
+ const notSaved=payload.filter(r=>!saved.has(r.id));
+ if(notSaved.length)throw new Error(notSaved.length+' data belum terkonfirmasi tersimpan. Periksa izin dan deployment Apps Script.');
 }
 async function syncAssessmentData(pushLocal=true){
  const url=assessmentSyncUrl();if(!url){setAssessmentSyncStatus('URL Web App belum diatur. Isi URL deployment Apps Script terlebih dahulu.',true);return}
@@ -690,9 +698,16 @@ $('assessmentToggle').addEventListener('click',()=>{if(!$('assessmentPanel').hid
 // Sinkronisasi berkala selama dashboard terbuka; spreadsheet tidak perlu dihubungkan ulang.
 loadPublishedCsv(false);
 setInterval(()=>loadPublishedCsv(true),AUTO_SYNC_MS);
-setInterval(()=>{if(assessmentSyncUrl()&&!document.hidden)syncAssessmentData(false)},60000);
+// Tarik data bersama saat halaman dibuka dan perbarui rekap yang sedang dibuka secara berkala.
+if(assessmentSyncUrl())syncAssessmentData(true);
+setInterval(()=>{
+ if(assessmentSyncUrl()&&!document.hidden&&(!$('assessmentRecapContent').hidden||!$('assessmentPanel').hidden))syncAssessmentData(false);
+},15000);
 document.addEventListener('visibilitychange',()=>{
- if(!document.hidden&&!isManualUpload)loadPublishedCsv(true);
+ if(!document.hidden){
+  if(!isManualUpload)loadPublishedCsv(true);
+  if(assessmentSyncUrl())syncAssessmentData(false);
+ }
 });
 </script>
 </body></html>
