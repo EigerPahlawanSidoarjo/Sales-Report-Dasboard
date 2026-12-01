@@ -54,6 +54,9 @@ function doGet(e) {
   const callback = p.callback || '';
   try {
     const sheet = assessmentSheet_();
+    // Jalur alternatif GET untuk browser yang gagal mengirim POST lintas-domain.
+    // doPost tetap dipakai sebagai handler bersama karena payload dikirim sebagai parameter form.
+    if (p.action === 'append') return doPost(e);
     if (p.action === 'ping') {
       const props = PropertiesService.getScriptProperties();
       return output_({
