@@ -37,19 +37,52 @@ footer{max-width:1200px;margin:14px auto 30px;padding:0 16px;color:var(--muted);
 @media(max-width:420px){h1{font-size:20px}.kpi-value{font-size:18px}}
 
 /* NIK access gate */
+body.nik-locked{min-height:100vh;overflow:hidden}
 body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,body.nik-locked>footer{display:none!important}
-#nikAccessOverlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(145deg,#10251b,#1c5138)}
+#nikAccessOverlay{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at top right,#2d6b4b 0%,transparent 48%),linear-gradient(145deg,#0c1c14 0%,#173b2a 55%,#10251b 100%)}
 #nikAccessOverlay[hidden]{display:none!important}
-.nik-access-card{width:min(100%,390px);background:#fff;border-radius:18px;padding:28px;box-shadow:0 18px 55px #0004;text-align:center}
-.nik-access-card .nik-brand{font-size:11px;letter-spacing:2px;font-weight:800;color:#176b45}
-.nik-access-card h2{font-size:22px;margin:9px 0 5px;color:#17211c}
-.nik-access-card p{font-size:13px;color:#68756e;margin:0 0 18px}
-.nik-access-card input{width:100%;font-size:20px;text-align:center;letter-spacing:3px;padding:13px;margin-bottom:10px}
-.nik-access-card button{width:100%;padding:12px}
-#nikAccessError{min-height:20px;color:#b42318;font-size:12px;margin-top:9px}
+.nik-access-card{width:min(100%,410px);background:#fff;border:1px solid #ffffff80;border-radius:22px;padding:clamp(24px,5vw,36px);box-shadow:0 24px 70px #0005;text-align:center}
+.nik-access-card .nik-brand{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:30px;background:#edf5ef;font-size:10px;letter-spacing:1.8px;font-weight:800;color:#176b45}
+.nik-access-card h2{font-size:clamp(20px,4vw,24px);line-height:1.25;margin:20px 0 8px;color:#17211c}
+.nik-access-card p{font-size:13px;line-height:1.55;color:#68756e;margin:0 0 16px}
+.nik-access-card p.access-warning{font-size:10px;line-height:1.45;color:#89938d;background:#f6f8f6;border-radius:8px;padding:8px 10px;margin:0 0 16px}
+.nik-access-card input{display:block;width:100%;font-size:20px;text-align:center;letter-spacing:4px;padding:14px 12px;margin:0 0 12px;border:1px solid #d8e2db;border-radius:10px;outline:none}
+.nik-access-card input:focus{border-color:#176b45;box-shadow:0 0 0 3px #176b4520}
+.nik-access-card button{width:100%;padding:13px;border-radius:10px;letter-spacing:.5px}
+#nikAccessError{min-height:20px;color:#b42318;font-size:12px;margin-top:10px}
+@media(max-width:480px){#nikAccessOverlay{padding:16px}.nik-access-card{border-radius:18px;padding:25px 20px}}
 </style>
 </head>
-<body class="nik-locked">\n<div id="nikAccessOverlay" role="dialog" aria-modal="true" aria-labelledby="nikAccessTitle">\n <form class="nik-access-card" id="nikAccessForm">\n  <div class="nik-brand">EIGER ADVENTURE · STORE 2077</div>\n  <h2 id="nikAccessTitle">Masukkan NIK Arek Pahlawan Darjo</h2>\n  <p>Masukkan NIK yang terdaftar untuk membuka dashboard.</p>\n  <p style="font-size:11px;margin-top:-10px;color:#8a938e">Akses ini adalah pembatas sederhana. Jangan gunakan untuk melindungi data rahasia.</p>\n  <input id="nikAccessInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Masukkan NIK" aria-label="NIK" required>\n  <button type="submit">MASUK DASHBOARD</button>\n  <div id="nikAccessError" role="alert"></div>\n </form>\n</div>\n<script>\n(function(){\n const validNiks=new Set(["220423","220195","230845","220490","231067","240519","260371","261023","230390"]);\n const sessionKey="eiger2077_nik_access_granted";\n const overlay=document.getElementById("nikAccessOverlay");\n const form=document.getElementById("nikAccessForm");\n const input=document.getElementById("nikAccessInput");\n const error=document.getElementById("nikAccessError");\n function unlock(){document.body.classList.remove("nik-locked");overlay.hidden=true;}\n if(sessionStorage.getItem(sessionKey)==="1") unlock();\n form.addEventListener("submit",function(event){\n  event.preventDefault();\n  if(validNiks.has(input.value.trim())){sessionStorage.setItem(sessionKey,"1");error.textContent="";unlock();}\n  else{error.textContent="NIK tidak valid. Periksa kembali NIK Anda.";input.value="";input.focus();}\n });\n})();\n</script>\n
+<body class="nik-locked">
+<div id="nikAccessOverlay" role="dialog" aria-modal="true" aria-labelledby="nikAccessTitle">
+ <form class="nik-access-card" id="nikAccessForm">
+  <div class="nik-brand">EIGER ADVENTURE · STORE 2077</div>
+  <h2 id="nikAccessTitle">Masukkan NIK Arek Pahlawan Darjo</h2>
+  <p>Masukkan NIK yang terdaftar untuk membuka dashboard.</p>
+  <p class="access-warning">Akses ini adalah pembatas sederhana. Jangan gunakan untuk melindungi data rahasia.</p>
+  <input id="nikAccessInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="Masukkan NIK" aria-label="NIK" required>
+  <button type="submit">MASUK DASHBOARD</button>
+  <div id="nikAccessError" role="alert"></div>
+ </form>
+</div>
+<script>
+(function(){
+ const validNiks=new Set(["220423","220195","230845","220490","231067","240519","260371","261023","230390"]);
+ const sessionKey="eiger2077_nik_access_granted";
+ const overlay=document.getElementById("nikAccessOverlay");
+ const form=document.getElementById("nikAccessForm");
+ const input=document.getElementById("nikAccessInput");
+ const error=document.getElementById("nikAccessError");
+ function unlock(){document.body.classList.remove("nik-locked");overlay.hidden=true;}
+ if(sessionStorage.getItem(sessionKey)==="1") unlock();
+ form.addEventListener("submit",function(event){
+  event.preventDefault();
+  if(validNiks.has(input.value.trim())){sessionStorage.setItem(sessionKey,"1");error.textContent="";unlock();}
+  else{error.textContent="NIK tidak valid. Periksa kembali NIK Anda.";input.value="";input.focus();}
+ });
+})();
+</script>
+
 <header><div class="tag">EIGER ADVENTURE · STORE 2077</div><h1>SALES REPORT</h1><p>Eiger Pahlawan Sidoarjo</p></header>
 <main>
 <section class="toolbar">
@@ -157,7 +190,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
    </div>
    <button type="button" class="secondary" id="assessmentRecapLock" style="margin-top:8px">Kunci Kembali Rekap</button>
   </div>
- </div>>
+ </div>
 </section>
 
 <footer>Sumber data utama: Google Spreadsheet CSV yang dipublikasikan. Dashboard memeriksa pembaruan spreadsheet setiap 60 detik selama halaman terbuka. Upload Excel hanya tersedia sebagai cadangan.</footer>
