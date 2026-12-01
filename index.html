@@ -621,7 +621,7 @@ function renderAssessmentSalesSummary(){
  const rows=sourceRows.filter(r=>{
   if(norm(r['Sales Person'])!==norm(name))return false;
   const d=parseDate(r['Order Date']);if(!d||d.getFullYear()!==year||d.getMonth()+1!==monthNo)return false;
-  if(Object.values(r).some(value=>/paper\\s*bag/i.test(clean(value))))return false;
+  if(Object.values(r).some(value=>/paper\s*bag/i.test(clean(value))))return false;
   const bill=clean(r['Bill Status']).toLowerCase();
   if(mode==='valid'&&!['delivered','shipped'].includes(bill))return false;
   if(mode==='delivered'&&bill!=='delivered')return false;
