@@ -149,6 +149,20 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
    <button type="button" id="assessmentLogin" style="margin-top:8px">Verifikasi & Mulai Mengisi</button>
    <span id="assessmentAuthMessage" class="kpi-note" style="margin-left:10px"></span>
   </div>
+  <div class="card" id="assessmentSalesPreview" hidden style="margin-bottom:14px;background:#f3f8f4">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <div><h2 style="margin-bottom:3px">Pencapaian Sales Person</h2><div class="kpi-note" id="assessmentSalesPersonLabel">Ringkasan berdasarkan data transaksi spreadsheet.</div></div>
+    <div class="field"><label>FILTER BULAN PENCAPAIAN</label><input id="assessmentSalesMonth" type="month"></div>
+   </div>
+   <div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));margin:12px 0 0">
+    <div class="card"><div class="kpi-label">Total Sales</div><div class="kpi-value" id="assessmentSalesTotal">Rp 0</div><div class="kpi-note" id="assessmentSalesPeriodLabel">Bulan berjalan</div></div>
+    <div class="card"><div class="kpi-label">Jumlah Transaksi</div><div class="kpi-value" id="assessmentSalesTransactions">0</div><div class="kpi-note">Invoice/order unik</div></div>
+    <div class="card"><div class="kpi-label">Qty Terjual</div><div class="kpi-value" id="assessmentSalesQty">0</div><div class="kpi-note">Total unit terjual</div></div>
+    <div class="card"><div class="kpi-label">Average Transaction Value</div><div class="kpi-value" id="assessmentSalesAtv">Rp 0</div><div class="kpi-note">Sales ÷ transaksi</div></div>
+    <div class="card"><div class="kpi-label">UPT</div><div class="kpi-value" id="assessmentSalesUpt">0.00</div><div class="kpi-note">Qty ÷ transaksi</div></div>
+   </div>
+   <div class="kpi-note" id="assessmentSalesDataNote" style="margin-top:10px">Data diambil dari Google Spreadsheet dan mengikuti filter status bill dashboard.</div>
+  </div>
   <form id="assessmentForm" hidden>
    <div class="card" style="margin-bottom:14px">
     <h2 id="assessmentWelcome">Evaluasi Individu</h2>
@@ -596,6 +610,38 @@ function renderAssessmentNames(){
  select.innerHTML='<option value="">Pilih nama Sales Person</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
  if(names.includes(previous))select.value=previous;
 }
+function renderAssessmentSalesSummary(){
+ const name=$('assessmentName').value,host=$('assessmentSalesPreview');
+ if(!name){host.hidden=true;return}
+ host.hidden=false;
+ const monthInput=$('assessmentSalesMonth');
+ if(!monthInput.value)monthInput.value=new Date().toISOString().slice(0,7);
+ const month=monthInput.value,mode=$('status').value;
+ const [year,monthNo]=month.split('-').map(Number);
+ const rows=sourceRows.filter(r=>{
+  if(norm(r['Sales Person'])!==norm(name))return false;
+  const d=parseDate(r['Order Date']);if(!d||d.getFullYear()!==year||d.getMonth()+1!==monthNo)return false;
+  if(Object.values(r).some(value=>/paper\\s*bag/i.test(clean(value))))return false;
+  const bill=clean(r['Bill Status']).toLowerCase();
+  if(mode==='valid'&&!['delivered','shipped'].includes(bill))return false;
+  if(mode==='delivered'&&bill!=='delivered')return false;
+  return true;
+ });
+ const sales=rows.reduce((sum,r)=>sum+parseNumber(r['Net Amount']),0);
+ const qty=rows.reduce((sum,r)=>sum+parseNumber(r['Quantity']),0);
+ const transactions=new Set(rows.map(r=>clean(r['Invoice No'])||clean(r['Order No'])).filter(Boolean));
+ const trx=transactions.size;
+ $('assessmentSalesPersonLabel').textContent='Nama: '+name;
+ $('assessmentSalesTotal').textContent=rupiah(sales);
+ $('assessmentSalesTransactions').textContent=number(trx);
+ $('assessmentSalesQty').textContent=number(qty);
+ $('assessmentSalesAtv').textContent=rupiah(trx?sales/trx:0);
+ $('assessmentSalesUpt').textContent=(trx?qty/trx:0).toFixed(2);
+ $('assessmentSalesPeriodLabel').textContent=new Date(year,monthNo-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ $('assessmentSalesDataNote').textContent=rows.length
+  ?number(rows.length)+' baris transaksi ditemukan. Mengikuti filter status bill dashboard ('+($('status').selectedOptions[0]?.textContent||'Semua status')+'). Paperbag tidak dihitung.'
+  :'Belum ada transaksi untuk '+name+' pada '+new Date(year,monthNo-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'})+'. Pastikan data spreadsheet sudah diperbarui.';
+}
 function renderAssessmentQuestions(){
  let index=0;
  $('assessmentQuestions').innerHTML=assessmentGroups.map(group=>'<div class="card" style="margin-bottom:14px"><h2>'+esc(group.title)+'</h2>'+group.items.map(([question,type])=>{
@@ -740,12 +786,16 @@ $('migrateLegacyAssessmentFile').addEventListener('click',async()=>{
 });
 
 $('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
+$('assessmentName').addEventListener('change',renderAssessmentSalesSummary);
+$('assessmentSalesMonth').addEventListener('change',renderAssessmentSalesSummary);
+$('status').addEventListener('change',()=>{if($('assessmentName').value)renderAssessmentSalesSummary()});
 $('assessmentLogin').addEventListener('click',()=>{
  const name=$('assessmentName').value,password=$('assessmentPassword').value.trim();
  if(!name){$('assessmentAuthMessage').textContent='Pilih nama Sales Person terlebih dahulu.';return}
  const lastWord=name.trim().split(/\s+/).pop();
  if(password.toLocaleLowerCase('id-ID')!==lastWord.toLocaleLowerCase('id-ID')){$('assessmentAuthMessage').textContent='Password tidak sesuai. Periksa kata terakhir nama Anda.';$('assessmentForm').hidden=true;return}
  authenticatedAssessmentName=name;
+ renderAssessmentSalesSummary();
  $('assessmentWelcome').textContent='Self Assessment: '+name;
  $('assessmentPeriod').value=$('month').value||new Date().toISOString().slice(0,7);
  $('assessmentForm').hidden=false;
