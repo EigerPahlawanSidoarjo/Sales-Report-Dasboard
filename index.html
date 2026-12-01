@@ -475,8 +475,7 @@ async function pushAssessmentRows(rows){
  const frameName='assessmentPostFrame'+Date.now();
  frame.name=frameName;frame.style.display='none';frame.setAttribute('aria-hidden','true');
  const form=document.createElement('form');
- form.method='POST';form.action=url;form.target=frameName;
- form.enctype='application/x-www-form-urlencoded';
+ form.method='GET';form.action=url+(url.includes('?')?'&':'?')+'action=append';form.target=frameName;
  form.style.display='none';
  const input=document.createElement('input');
  input.type='hidden';input.name='payload';
