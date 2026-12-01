@@ -36,5 +36,19 @@ Only this registered user can open the recap. Do not add sales staff to `assessm
 4. Confirm the record and individual report appear.
 5. Sign out and confirm recap is hidden again.
 
+## 6. Migrate old Self Assessment data
+The dashboard keeps the previous browser storage key separate from the new Supabase cache, so opening the admin recap will not overwrite old local data.
+
+1. Publish the latest GitHub Pages deployment and open the dashboard on the same browser/device that previously held old Self Assessment data.
+2. Open the recap and sign in as the registered Supabase admin.
+3. In **Migrasi Data Lama ke Supabase**, check the number of legacy records detected.
+4. Click **Migrasikan Data dari Browser Ini**. Existing records are skipped by ID; new records are written to Supabase.
+5. If old data is on another browser/device, click **Ekspor Data Lama JSON** there. On the admin device, use **Import File JSON** to import that file.
+6. Keep the exported JSON and original browser data until the admin confirms all records and answers are present in the Supabase recap.
+
+The migration tool reports inserted, duplicate, and rejected records. It does not delete original browser data. If a browser has no old local records, it cannot migrate records that existed only on another device.
+
+The old Google Apps Script spreadsheet was previously checked and reported header-only tabs (no assessment records). If it now contains records, export them as JSON in the dashboard record format and use **Import File JSON**.
+
 ## Security notes
 The sales form is intentionally public for submissions. RLS blocks public reads; only registered admins can read recap data. The existing name/last-word sales verification is a convenience check, not strong identity verification. For stronger anti-spam and verified sales identities, add per-sales Supabase Auth or an Edge Function with rate limiting/CAPTCHA.
