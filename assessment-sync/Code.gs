@@ -95,10 +95,12 @@ function doPost(e) {
   const props = PropertiesService.getScriptProperties();
   try {
     const raw = e && e.postData ? e.postData.contents : '';
+    const form = e && e.parameter ? e.parameter : {};
     let payload;
-    try { payload = JSON.parse(raw || '{}'); }
-    catch (parseErr) {
-      const form = e && e.parameter ? e.parameter : {};
+    // Untuk POST JSON, baca postData. Untuk GET/form-urlencoded, baca parameter payload.
+    if (raw && raw.trim()) {
+      payload = JSON.parse(raw);
+    } else {
       payload = JSON.parse(form.payload || '{}');
     }
     if (payload.action !== 'append' || !Array.isArray(payload.records)) {
