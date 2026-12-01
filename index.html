@@ -469,14 +469,44 @@ async function pushAssessmentRows(rows){
  const url=assessmentSyncUrl();if(!url)throw new Error('URL Web App belum diatur.');
  const payload=rows.map(normalizeAssessmentRecord);
  if(!payload.length)return;
- // Kirim sebagai text/plain agar Apps Script menerima request tanpa preflight CORS.
- await fetch(url,{method:'POST',mode:'no-cors',cache:'no-store',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'append',records:payload})});
- // Verifikasi dengan membaca ulang cloud; mode no-cors tidak membuka isi respons POST.
- const check=await assessmentJsonp(url);
- if(!check||check.ok!==true||!Array.isArray(check.records))throw new Error(check&&check.error?check.error:'Tidak dapat memverifikasi penyimpanan cloud.');
+ // Kirim sebagai form POST ke iframe tersembunyi. Apps Script membaca e.parameter.payload.
+ // Cara ini menghindari kendala CORS/redirect pada fetch no-cors.
+ const frame=document.createElement('iframe');
+ const frameName='assessmentPostFrame'+Date.now();
+ frame.name=frameName;frame.style.display='none';frame.setAttribute('aria-hidden','true');
+ const form=document.createElement('form');
+ form.method='POST';form.action=url;form.target=frameName;
+ form.enctype='application/x-www-form-urlencoded';
+ form.style.display='none';
+ const input=document.createElement('input');
+ input.type='hidden';input.name='payload';
+ input.value=JSON.stringify({action:'append',records:payload});
+ form.appendChild(input);
+ document.body.appendChild(frame);document.body.appendChild(form);
+ try{
+  form.submit();
+ }catch(err){
+  frame.remove();form.remove();
+  throw new Error('Gagal mengirim formulir ke Apps Script: '+err.message);
+ }
+ // Verifikasi melalui pembacaan ulang. Coba beberapa kali karena Apps Script dapat
+ // memerlukan waktu untuk menyelesaikan penulisan ke spreadsheet.
+ let check=null;
+ for(let attempt=0;attempt<12;attempt++){
+  await new Promise(resolve=>setTimeout(resolve,900));
+  try{
+   check=await assessmentJsonp(url);
+   if(check&&check.ok===true&&Array.isArray(check.records)){
+    const saved=new Set(check.records.map(assessmentRecordId));
+    if(payload.every(r=>saved.has(r.id)))break;
+   }
+  }catch(err){}
+ }
+ frame.remove();form.remove();
+ if(!check||check.ok!==true||!Array.isArray(check.records))throw new Error('Tidak dapat membaca ulang spreadsheet. Periksa URL dan izin deployment Web App.');
  const saved=new Set(check.records.map(assessmentRecordId));
  const notSaved=payload.filter(r=>!saved.has(r.id));
- if(notSaved.length)throw new Error(notSaved.length+' data belum terkonfirmasi tersimpan. Periksa izin dan deployment Apps Script.');
+ if(notSaved.length)throw new Error(notSaved.length+' data belum terkonfirmasi masuk spreadsheet. Periksa URL deployment dan izin Web App.');
 }
 async function syncAssessmentData(pushLocal=true){
  const url=assessmentSyncUrl();if(!url){setAssessmentSyncStatus('URL Web App belum diatur. Isi URL deployment Apps Script terlebih dahulu.',true);return}
