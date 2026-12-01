@@ -702,7 +702,7 @@ $('assessmentExport').addEventListener('click',()=>{
 renderAssessmentRecords();
 if(!assessmentDb)setAssessmentSyncStatus('Supabase belum dikonfigurasi. Lengkapi URL dan publishable key di supabase-config.js.',true);
 else setAssessmentSyncStatus('Supabase siap. Form dapat menerima pengisian; rekap memerlukan login admin.');
-$('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
+
 (async()=>{
  if(!assessmentDb)return;const {data}=await assessmentDb.auth.getSession(),user=data&&data.session&&data.session.user;
  if(user){try{if(await verifyAssessmentAdmin(user)){currentAssessmentAdmin=user;$('assessmentRecapLogin').hidden=true;$('assessmentRecapContent').hidden=false;$('assessmentAdminSession').textContent='Login sebagai '+(user.email||'Admin');await loadAssessmentFromSupabase()}else await assessmentDb.auth.signOut()}catch(err){setAssessmentSyncStatus('Gagal memulihkan sesi admin: '+err.message,true)}}
