@@ -197,6 +197,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
     <div id="legacyAssessmentCount" class="kpi-note" style="margin:8px 0">Memeriksa data lama di browser ini…</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
      <button type="button" id="migrateLegacyAssessment">Migrasikan Data dari Browser Ini</button>
+     <button type="button" class="secondary" id="exportLegacyAssessment">Ekspor Data Lama JSON</button>
      <input type="file" id="legacyAssessmentFile" accept=".json,application/json" style="max-width:240px">
      <button type="button" class="secondary" id="migrateLegacyAssessmentFile">Import File JSON</button>
     </div>
@@ -721,6 +722,12 @@ $('migrateLegacyAssessment').addEventListener('click',async()=>{
  await migrateLegacyAssessmentRows(rows,'penyimpanan browser');
  }catch(err){setLegacyAssessmentStatus('Migrasi gagal: '+err.message,true)}
  finally{updateLegacyAssessmentCount();$('migrateLegacyAssessment').disabled=!readLegacyAssessmentRecords().length}
+});
+$('exportLegacyAssessment').addEventListener('click',()=>{
+ const rows=readLegacyAssessmentRecords();if(!rows.length){setLegacyAssessmentStatus('Tidak ada data lama yang bisa diekspor.',true);return}
+ const blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),records:rows},null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='eiger2077-assessment-legacy.json';a.click();URL.revokeObjectURL(url);
+ setLegacyAssessmentStatus(rows.length+' data lama berhasil disiapkan sebagai file JSON.');
 });
 $('migrateLegacyAssessmentFile').addEventListener('click',async()=>{
  const file=$('legacyAssessmentFile').files[0];if(!file){setLegacyAssessmentStatus('Pilih file JSON terlebih dahulu.',true);return}
