@@ -4,20 +4,34 @@
  */
 const ASSESSMENT_SPREADSHEET_ID = '1ViIjtWB2b4MzfJ6HqgWweE1DNMkrrxiBpa2p0Izr3PU';
 const ASSESSMENT_SHEET_NAME = 'AssessmentData';
-const ASSESSMENT_HEADERS = ['ID', 'Record JSON', 'Synced At'];
+const ASSESSMENT_HEADERS = ['ID', 'Record JSON', 'Synced At', 'Waktu Submit', 'Nama Sales', 'Periode', 'Week', 'Rata-rata Nilai'];
+const ANSWER_SHEET_NAME = 'AssessmentAnswers';
+const ANSWER_HEADERS = ['Submission ID', 'Waktu Submit', 'Nama Sales', 'Periode', 'Week', 'Pertanyaan', 'Jenis Jawaban', 'Jawaban'];
 
 function assessmentSheet_() {
   const ss = SpreadsheetApp.openById(ASSESSMENT_SPREADSHEET_ID);
   let sheet = ss.getSheetByName(ASSESSMENT_SHEET_NAME);
   if (!sheet) sheet = ss.insertSheet(ASSESSMENT_SHEET_NAME);
   if (sheet.getLastRow() === 0) {
-    sheet.getRange(1, 1, 1, 3).setValues([ASSESSMENT_HEADERS]);
+    sheet.getRange(1, 1, 1, ASSESSMENT_HEADERS.length).setValues([ASSESSMENT_HEADERS]);
     sheet.setFrozenRows(1);
   } else {
-    const headers = sheet.getRange(1, 1, 1, 3).getDisplayValues()[0];
+    const headers = sheet.getRange(1, 1, 1, 2).getDisplayValues()[0];
     if (headers[0] !== 'ID' || headers[1] !== 'Record JSON') {
-      throw new Error('Header AssessmentData harus: ID | Record JSON | Synced At');
+      throw new Error('Header AssessmentData tidak sesuai. Pastikan kolom A=ID dan B=Record JSON.');
     }
+    sheet.getRange(1, 1, 1, ASSESSMENT_HEADERS.length).setValues([ASSESSMENT_HEADERS]);
+  }
+  return sheet;
+}
+
+function assessmentAnswerSheet_() {
+  const ss = SpreadsheetApp.openById(ASSESSMENT_SPREADSHEET_ID);
+  let sheet = ss.getSheetByName(ANSWER_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(ANSWER_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.getRange(1, 1, 1, ANSWER_HEADERS.length).setValues([ANSWER_HEADERS]);
+    sheet.setFrozenRows(1);
   }
   return sheet;
 }
@@ -48,6 +62,7 @@ function doGet(e) {
         spreadsheet: ASSESSMENT_SPREADSHEET_ID,
         sheet: ASSESSMENT_SHEET_NAME,
         lastRow: sheet.getLastRow(),
+        answerLastRow: assessmentAnswerSheet_().getLastRow(),
         lastPostAt: props.getProperty('LAST_POST_AT') || '',
         lastPostStatus: props.getProperty('LAST_POST_STATUS') || 'Belum ada POST diterima',
         lastPostAdded: props.getProperty('LAST_POST_ADDED') || '0',
@@ -98,6 +113,7 @@ function doPost(e) {
     }
 
     const newRows = [];
+    const answerRows = [];
     let rejected = 0;
     payload.records.forEach(record => {
       if (!record || !record.name || !record.submittedAt || !Array.isArray(record.answers)) {
@@ -107,12 +123,27 @@ function doPost(e) {
       const id = assessmentId_(record);
       if (existingIds.has(id)) return;
       record.id = id;
-      newRows.push([id, JSON.stringify(record), new Date()]);
+      newRows.push([
+        id, JSON.stringify(record), new Date(),
+        record.submittedAt, record.name, record.period || '',
+        record.week || '', Number(record.average) || 0
+      ]);
+      (record.answers || []).forEach(answer => {
+        answerRows.push([
+          id, record.submittedAt, record.name, record.period || '',
+          record.week || '', answer.question || '', answer.type || '',
+          answer.answer == null ? '' : String(answer.answer)
+        ]);
+      });
       existingIds.add(id);
     });
 
     if (newRows.length) {
-      sheet.getRange(sheet.getLastRow() + 1, 1, newRows.length, 3).setValues(newRows);
+      sheet.getRange(sheet.getLastRow() + 1, 1, newRows.length, ASSESSMENT_HEADERS.length).setValues(newRows);
+      if (answerRows.length) {
+        const answerSheet = assessmentAnswerSheet_();
+        answerSheet.getRange(answerSheet.getLastRow() + 1, 1, answerRows.length, ANSWER_HEADERS.length).setValues(answerRows);
+      }
       SpreadsheetApp.flush();
     }
     const status = 'OK: diterima ' + payload.records.length + ', ditambahkan ' + newRows.length + ', ditolak ' + rejected;
