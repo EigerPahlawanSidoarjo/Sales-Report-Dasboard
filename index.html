@@ -533,8 +533,6 @@ const assessmentGroups=[
  ]}
 ];
 let authenticatedAssessmentName='';
-function assessmentRecords(){try{return JSON.parse(localStorage.getItem(ASSESSMENT_STORAGE_KEY)||'[]')}catch(e){return []}}
-function saveAssessmentRecords(rows){localStorage.setItem(ASSESSMENT_STORAGE_KEY,JSON.stringify(rows))}
 function renderAssessmentNames(){
  const names=[...new Set(sourceRows.map(r=>clean(r['Sales Person'])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
  const select=$('assessmentName'),previous=select.value;
@@ -660,7 +658,7 @@ $('assessmentRecapUnlock').addEventListener('click',async function(){
 $('assessmentReportPerson').addEventListener('change',renderIndividualAssessmentReport);
 $('assessmentRecapPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
 $('assessmentRecapEmail').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
-$('assessmentRecapLock').addEventListener('click',async function(){if(assessmentDb)await assessmentDb.auth.signOut();currentAssessmentAdmin=null;$('assessmentRecapContent').hidden=true;$('assessmentRecapLogin').hidden=false;$('assessmentRecapMessage').textContent='Anda sudah logout.'});
+$('assessmentRecapLock').addEventListener('click',async function(){if(assessmentDb)await assessmentDb.auth.signOut();currentAssessmentAdmin=null;saveAssessmentRecords([]);renderAssessmentRecords();$('assessmentRecapContent').hidden=true;$('assessmentRecapLogin').hidden=false;$('assessmentRecapMessage').textContent='Anda sudah logout.'});
 $('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
 $('assessmentLogin').addEventListener('click',()=>{
  const name=$('assessmentName').value,password=$('assessmentPassword').value.trim();
