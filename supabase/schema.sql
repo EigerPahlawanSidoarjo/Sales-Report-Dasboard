@@ -37,7 +37,7 @@ create policy "Public can submit assessment"
   on public.assessment_submissions for insert to anon, authenticated
   with check (
     length(trim(name)) between 1 and 120
-    and period ~ '^\\d{4}-\\d{2}$'
+    and period ~ '^\d{4}-\d{2}$'
     and week in ('Week 1','Week 3')
     and jsonb_typeof(answers) = 'array'
   );
