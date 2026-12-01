@@ -167,12 +167,19 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
  <div class="card" style="margin-top:14px">
   <h2>Rekap Self Assessment Tersimpan</h2>
   <div id="assessmentRecapLogin">
-   <div class="field" style="max-width:360px"><label>PASSWORD AKSES REKAP</label><input id="assessmentRecapPassword" type="password" autocomplete="off" placeholder="Masukkan password akses rekap"></div>
-   <button type="button" id="assessmentRecapUnlock" style="margin-top:9px">Masuk ke Rekap</button>
+   <p class="kpi-note">Rekap hanya dapat dibuka oleh akun admin yang sudah didaftarkan di Supabase.</p>
+   <div class="grid2">
+    <div class="field"><label>EMAIL ADMIN</label><input id="assessmentRecapEmail" type="email" autocomplete="username" placeholder="admin@email.com"></div>
+    <div class="field"><label>PASSWORD ADMIN</label><input id="assessmentRecapPassword" type="password" autocomplete="current-password" placeholder="Password akun admin"></div>
+   </div>
+   <button type="button" id="assessmentRecapUnlock" style="margin-top:9px">Login Admin & Buka Rekap</button>
    <span id="assessmentRecapMessage" class="kpi-note" style="margin-left:10px"></span>
   </div>
   <div id="assessmentRecapContent" hidden>
-   <div style="display:flex;justify-content:flex-end;margin:10px 0"><button type="button" class="secondary" id="assessmentExport">Export CSV</button></div>
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0">
+    <span class="kpi-note" id="assessmentAdminSession"></span>
+    <div><button type="button" class="secondary" id="assessmentExport">Export CSV</button> <button type="button" class="secondary" id="assessmentRecapLock">Logout Admin</button></div>
+   </div>
    <div class="table-wrap"><table><thead><tr><th>Waktu Submit</th><th>Periode</th><th>Week</th><th>Sales Person</th><th class="num">Rata-rata Nilai</th><th>Status</th></tr></thead><tbody id="assessmentRecords"><tr><td colspan="6" class="empty">Belum ada assessment tersimpan di browser ini</td></tr></tbody></table></div>
    <div class="card" style="margin-top:14px;background:#f8faf8">
     <h2>Laporan Individu & Rekomendasi Action</h2>
@@ -180,19 +187,17 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
     <div id="assessmentIndividualReport" style="margin-top:14px"><div class="empty">Pilih Sales Person untuk melihat bagan hasil, problem utama, dan rekomendasi action.</div></div>
    </div>
    <div class="card" style="margin:12px 0;background:#f8faf8">
-    <h3 style="font-size:13px;margin:0 0 8px">Sinkronisasi Multi-Device</h3>
-    <p class="kpi-note">Tujuan penyimpanan bersama sudah diarahkan ke spreadsheet Self Assessment Eiger 2077. Buka spreadsheet di bawah, lalu deploy backend Apps Script sebagai Web App satu kali. URL Web App yang sama harus digunakan pada setiap perangkat.</p>
-    <p style="font-size:12px;margin:8px 0"><a href="https://docs.google.com/spreadsheets/d/1ViIjtWB2b4MzfJ6HqgWweE1DNMkrrxiBpa2p0Izr3PU/edit?gid=0#gid=0" target="_blank" rel="noopener">📊 Buka Spreadsheet Self Assessment Eiger 2077</a></p>
-    <div class="field"><label>URL GOOGLE APPS SCRIPT WEB APP (DEPLOYMENT /EXEC)</label><input id="assessmentSyncUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"></div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="assessmentSaveSyncUrl">Simpan URL & Sinkronkan</button><button type="button" class="secondary" id="assessmentSyncNow">Sinkronkan Data</button></div>
-    <div id="assessmentSyncStatus" class="kpi-note" style="margin-top:8px">Belum tersambung ke penyimpanan bersama.</div>
+    <h3 style="font-size:13px;margin:0 0 8px">Penyimpanan Database</h3>
+    <p class="kpi-note">Self Assessment disimpan di Supabase. Data rekap hanya dapat dibaca oleh akun admin terdaftar.</p>
+    <div id="assessmentSyncStatus" class="kpi-note" style="margin-top:8px">Memeriksa konfigurasi Supabase…</div>
    </div>
-   <button type="button" class="secondary" id="assessmentRecapLock" style="margin-top:8px">Kunci Kembali Rekap</button>
   </div>
  </div>
 </section>
 
-<footer>Sumber data utama: Google Spreadsheet CSV yang dipublikasikan. Dashboard memeriksa pembaruan spreadsheet setiap 60 detik selama halaman terbuka. Upload Excel hanya tersedia sebagai cadangan.</footer>
+<footer>Data Self Assessment disimpan di database Supabase. Rekap hanya dapat diakses akun admin terdaftar.</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./supabase-config.js"></script>
 <script>
 const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQqErtuNGODAWJjSPa76gemZ4sT9ZQ-nS1AtDoz4CMLF5rRKyUWuQv3qAQB4XyYfjyJs_wFbpTQwYEL/pub?output=csv";
 const $=id=>document.getElementById(id);
@@ -441,91 +446,31 @@ $('customerSearch').addEventListener('input',render);
 
 
 const ASSESSMENT_STORAGE_KEY='eiger2077_sales_team_assessments_v1';
-const ASSESSMENT_SYNC_URL_KEY='eiger2077_assessment_sync_url_v1';
-// Isi URL deployment /exec ini satu kali setelah Apps Script selesai di-deploy; berlaku untuk semua perangkat.
-const ASSESSMENT_SYNC_URL_DEFAULT='https://script.google.com/macros/s/AKfycbxyZApNwhUNgDXrN824vorc_ApK6_skvb6KRizQD1FSRCyiLcSnw4ZH0nTIMbKPBWe1/exec';
-function assessmentSyncUrl(){return (localStorage.getItem(ASSESSMENT_SYNC_URL_KEY)||'').trim()||ASSESSMENT_SYNC_URL_DEFAULT||''}
+const SUPABASE_CONFIG=window.EIGER_SUPABASE_CONFIG||{};
+const assessmentDb=(window.supabase&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey&&!SUPABASE_CONFIG.url.includes('PASTE_')&&!SUPABASE_CONFIG.anonKey.includes('PASTE_'))?window.supabase.createClient(SUPABASE_CONFIG.url,SUPABASE_CONFIG.anonKey):null;
+let currentAssessmentAdmin=null;
 function assessmentRecordId(r){return r.id||[r.name,r.period,r.week||'',r.submittedAt].join('|')}
 function normalizeAssessmentRecord(r){return {...r,id:assessmentRecordId(r)}}
-function mergeAssessmentRows(a,b){
- const map=new Map();
- [...a,...b].forEach(raw=>{const r=normalizeAssessmentRecord(raw);map.set(r.id,r)});
- return [...map.values()].sort((x,y)=>new Date(x.submittedAt)-new Date(y.submittedAt));
-}
+function mergeAssessmentRows(a,b){const map=new Map();[...a,...b].forEach(raw=>{const r=normalizeAssessmentRecord(raw);map.set(r.id,r)});return [...map.values()].sort((x,y)=>new Date(x.submittedAt)-new Date(y.submittedAt))}
+function assessmentRecords(){try{return JSON.parse(localStorage.getItem(ASSESSMENT_STORAGE_KEY)||'[]')}catch(e){return []}}
+function saveAssessmentRecords(rows){localStorage.setItem(ASSESSMENT_STORAGE_KEY,JSON.stringify(rows))}
 function setAssessmentSyncStatus(msg,isError=false){const el=$('assessmentSyncStatus');if(el){el.textContent=msg;el.style.color=isError?'#b45309':''}}
-function assessmentJsonp(url){
- return new Promise((resolve,reject)=>{
-  const callback='assessmentSyncCb'+Date.now()+Math.floor(Math.random()*10000);
-  const script=document.createElement('script');
-  const timer=setTimeout(()=>{cleanup();reject(new Error('Waktu tunggu habis. Periksa URL deployment dan akses Web App.'))},20000);
-  function cleanup(){clearTimeout(timer);delete window[callback];script.remove()}
-  window[callback]=data=>{cleanup();resolve(data)};
-  script.onerror=()=>{cleanup();reject(new Error('Tidak dapat membaca data cloud. Pastikan URL Web App benar dan deployment aktif.'))};
-  script.src=url+(url.includes('?')?'&':'?')+'action=read&callback='+callback+'&t='+Date.now();
-  document.head.appendChild(script);
- });
+function requireAssessmentDb(){if(!assessmentDb)throw new Error('Konfigurasi Supabase belum diisi. Lengkapi supabase-config.js terlebih dahulu.')}
+async function verifyAssessmentAdmin(user){if(!assessmentDb||!user)return false;const {data,error}=await assessmentDb.from('assessment_admins').select('user_id').eq('user_id',user.id).maybeSingle();if(error)throw error;return !!data}
+async function loadAssessmentFromSupabase(){
+ requireAssessmentDb();if(!currentAssessmentAdmin)throw new Error('Login admin diperlukan untuk membaca rekap.');
+ const {data,error}=await assessmentDb.from('assessment_submissions').select('id,submitted_at,name,period,week,average,answers').order('submitted_at',{ascending:false});if(error)throw error;
+ const rows=(data||[]).map(r=>({id:r.id,submittedAt:r.submitted_at,name:r.name,period:r.period,week:r.week,average:Number(r.average),answers:Array.isArray(r.answers)?r.answers:[]}));
+ saveAssessmentRecords(rows);renderAssessmentRecords();
+ const names=[...new Set(rows.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'id')),selected=$('assessmentReportPerson').value;
+ $('assessmentReportPerson').innerHTML='<option value="">Pilih individu dari hasil assessment</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ if(names.includes(selected))$('assessmentReportPerson').value=selected;if($('assessmentReportPerson').value)renderIndividualAssessmentReport();
+ setAssessmentSyncStatus('Terhubung ke Supabase. '+rows.length+' hasil assessment berhasil dimuat.');
 }
-async function pushAssessmentRows(rows){
- const url=assessmentSyncUrl();if(!url)throw new Error('URL Web App belum diatur.');
- const payload=rows.map(normalizeAssessmentRecord);
- if(!payload.length)return;
- // Kirim sebagai form POST ke iframe tersembunyi. Apps Script membaca e.parameter.payload.
- // Cara ini menghindari kendala CORS/redirect pada fetch no-cors.
- const frame=document.createElement('iframe');
- const frameName='assessmentPostFrame'+Date.now();
- frame.name=frameName;frame.style.display='none';frame.setAttribute('aria-hidden','true');
- const form=document.createElement('form');
- form.method='GET';form.action=url+(url.includes('?')?'&':'?')+'action=append';form.target=frameName;
- form.style.display='none';
- const input=document.createElement('input');
- input.type='hidden';input.name='payload';
- input.value=JSON.stringify({action:'append',records:payload});
- form.appendChild(input);
- document.body.appendChild(frame);document.body.appendChild(form);
- try{
-  form.submit();
- }catch(err){
-  frame.remove();form.remove();
-  throw new Error('Gagal mengirim formulir ke Apps Script: '+err.message);
- }
- // Verifikasi melalui pembacaan ulang. Coba beberapa kali karena Apps Script dapat
- // memerlukan waktu untuk menyelesaikan penulisan ke spreadsheet.
- let check=null;
- for(let attempt=0;attempt<12;attempt++){
-  await new Promise(resolve=>setTimeout(resolve,900));
-  try{
-   check=await assessmentJsonp(url);
-   if(check&&check.ok===true&&Array.isArray(check.records)){
-    const saved=new Set(check.records.map(assessmentRecordId));
-    if(payload.every(r=>saved.has(r.id)))break;
-   }
-  }catch(err){}
- }
- frame.remove();form.remove();
- if(!check||check.ok!==true||!Array.isArray(check.records))throw new Error('Tidak dapat membaca ulang spreadsheet. Periksa URL dan izin deployment Web App.');
- const saved=new Set(check.records.map(assessmentRecordId));
- const notSaved=payload.filter(r=>!saved.has(r.id));
- if(notSaved.length)throw new Error(notSaved.length+' data belum terkonfirmasi masuk spreadsheet. Periksa URL deployment dan izin Web App.');
-}
-async function syncAssessmentData(pushLocal=true){
- const url=assessmentSyncUrl();if(!url){setAssessmentSyncStatus('URL Web App belum diatur. Isi URL deployment Apps Script terlebih dahulu.',true);return}
- setAssessmentSyncStatus('Menghubungkan dan mengambil data dari spreadsheet…');
- try{
-  let local=assessmentRecords().map(normalizeAssessmentRecord);
-  if(pushLocal&&local.length)await pushAssessmentRows(local);
-  const result=await assessmentJsonp(url);
-  if(!result||result.ok!==true||!Array.isArray(result.records))throw new Error(result&&result.error?result.error:'Respons cloud tidak valid.');
-  const merged=mergeAssessmentRows(local,result.records);
-  saveAssessmentRecords(merged);
-  const cloudIds=new Set(result.records.map(assessmentRecordId));
-  const missing=merged.filter(r=>!cloudIds.has(r.id));
-  if(missing.length){await pushAssessmentRows(missing);setAssessmentSyncStatus('Sinkronisasi selesai. '+merged.length+' hasil tersedia; '+missing.length+' hasil baru dikirim ke cloud.');}
-  else setAssessmentSyncStatus('Sinkronisasi selesai. '+merged.length+' hasil assessment tersedia dari penyimpanan bersama.');
-  renderAssessmentRecords();
-  const names=[...new Set(merged.map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'id'));
-  if($('assessmentReportPerson')){const selected=$('assessmentReportPerson').value;$('assessmentReportPerson').innerHTML='<option value="">Pilih individu dari hasil assessment</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');if(names.includes(selected))$('assessmentReportPerson').value=selected;}
-  if($('assessmentReportPerson')&&$('assessmentReportPerson').value)renderIndividualAssessmentReport();
- }catch(err){setAssessmentSyncStatus('Sinkronisasi gagal: '+err.message,true)}
+async function insertAssessmentRecord(record){
+ requireAssessmentDb();const r=normalizeAssessmentRecord(record);
+ const {error}=await assessmentDb.from('assessment_submissions').insert({id:r.id,submitted_at:r.submittedAt,name:r.name,period:r.period,week:r.week,average:Number(r.average||0),answers:r.answers||[]});
+ if(error&&error.code!=='23505')throw error;
 }
 const assessmentGroups=[
  {title:'B. Sales Achievement · Pencapaian Penjualan',items:[
@@ -700,30 +645,22 @@ function renderIndividualAssessmentReport(){
 }
 
 
-const ASSESSMENT_RECAP_PASSWORD='110496';
-$('assessmentRecapUnlock').addEventListener('click',function(){
- if($('assessmentRecapPassword').value.trim()!==ASSESSMENT_RECAP_PASSWORD){
-  $('assessmentRecapMessage').textContent='Password salah. Silakan coba kembali.';
-  $('assessmentRecapContent').hidden=true;return;
- }
- $('assessmentRecapContent').hidden=false;
- $('assessmentRecapLogin').hidden=true;
- $('assessmentRecapPassword').value='';
- $('assessmentRecapMessage').textContent='';
- renderAssessmentRecords();
- // Saat rekap dibuka, ambil data cloud sehingga rekap tidak bergantung pada browser yang mengisi.
- if(assessmentSyncUrl())syncAssessmentData(false);
- const names=[...new Set(assessmentRecords().map(r=>r.name))].sort((a,b)=>a.localeCompare(b,'id'));
- $('assessmentReportPerson').innerHTML='<option value="">Pilih individu dari hasil assessment</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
- $('assessmentIndividualReport').innerHTML='<div class="empty">Pilih Sales Person untuk melihat bagan hasil, problem utama, dan rekomendasi action.</div>';
+$('assessmentRecapUnlock').addEventListener('click',async function(){
+ try{
+  requireAssessmentDb();const email=$('assessmentRecapEmail').value.trim(),password=$('assessmentRecapPassword').value;
+  if(!email||!password){$('assessmentRecapMessage').textContent='Masukkan email dan password admin.';return}
+  $('assessmentRecapMessage').textContent='Memverifikasi akun admin…';
+  const {data,error}=await assessmentDb.auth.signInWithPassword({email,password});if(error)throw error;
+  if(!(await verifyAssessmentAdmin(data.user))){await assessmentDb.auth.signOut();$('assessmentRecapMessage').textContent='Akun belum terdaftar sebagai admin dashboard.';return}
+  currentAssessmentAdmin=data.user;$('assessmentRecapContent').hidden=false;$('assessmentRecapLogin').hidden=true;
+  $('assessmentRecapPassword').value='';$('assessmentRecapMessage').textContent='';$('assessmentAdminSession').textContent='Login sebagai '+(data.user.email||'Admin');
+  $('assessmentIndividualReport').innerHTML='<div class="empty">Pilih Sales Person untuk melihat laporan.</div>';await loadAssessmentFromSupabase();
+ }catch(err){$('assessmentRecapMessage').textContent='Login / pemuatan gagal: '+err.message;$('assessmentRecapContent').hidden=true}
 });
 $('assessmentReportPerson').addEventListener('change',renderIndividualAssessmentReport);
-$('assessmentRecapPassword').addEventListener('keydown',function(e){if(e.key==='Enter')$('assessmentRecapUnlock').click()});
-$('assessmentRecapLock').addEventListener('click',function(){
- $('assessmentRecapContent').hidden=true;
- $('assessmentRecapLogin').hidden=false;
- $('assessmentRecapMessage').textContent='';
-});
+$('assessmentRecapPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
+$('assessmentRecapEmail').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
+$('assessmentRecapLock').addEventListener('click',async function(){if(assessmentDb)await assessmentDb.auth.signOut();currentAssessmentAdmin=null;$('assessmentRecapContent').hidden=true;$('assessmentRecapLogin').hidden=false;$('assessmentRecapMessage').textContent='Anda sudah logout.'});
 $('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
 $('assessmentLogin').addEventListener('click',()=>{
  const name=$('assessmentName').value,password=$('assessmentPassword').value.trim();
@@ -737,7 +674,7 @@ $('assessmentLogin').addEventListener('click',()=>{
  $('assessmentAuthMessage').textContent='Verifikasi berhasil. Silakan isi seluruh pertanyaan.';
  renderAssessmentQuestions();
 });
-$('assessmentForm').addEventListener('submit',e=>{
+$('assessmentForm').addEventListener('submit',async e=>{
  e.preventDefault();
  if(!authenticatedAssessmentName){$('assessmentSubmitMessage').textContent='Silakan verifikasi nama dan password terlebih dahulu.';return}
  const fields=[...$('assessmentQuestions').querySelectorAll('[data-assessment-type]')];
@@ -745,23 +682,16 @@ $('assessmentForm').addEventListener('submit',e=>{
  if(fields.some(x=>!x.value.trim())){$('assessmentSubmitMessage').textContent='Lengkapi seluruh pertanyaan sebelum mengirim.';return}
  const answers=fields.map(x=>({question:x.dataset.question,type:x.dataset.assessmentType,answer:x.value.trim()}));
  const record={submittedAt:new Date().toISOString(),name:authenticatedAssessmentName,period:$('assessmentPeriod').value,week:$('assessmentWeek').value,average:ratings.reduce((a,b)=>a+b,0)/(ratings.length||1),answers};record.id=assessmentRecordId(record);
- const all=mergeAssessmentRows(assessmentRecords(),[record]);saveAssessmentRecords(all);
- $('assessmentForm').reset();$('assessmentPeriod').value=$('month').value||new Date().toISOString().slice(0,7);
- $('assessmentForm').hidden=true;$('assessmentPassword').value='';authenticatedAssessmentName='';
- $('assessmentAuthMessage').textContent='';$('assessmentSubmitMessage').textContent='Assessment tersimpan. Mengirim ke rekap bersama…';
- renderAssessmentRecords();
- if(assessmentSyncUrl()){
-  setAssessmentSyncStatus('Mengirim hasil assessment ke database bersama…');
-  pushAssessmentRows([record]).then(()=>{
-   $('assessmentSubmitMessage').textContent='Berhasil tersimpan di database bersama. Perangkat lain dapat melihat setelah memuat ulang rekap.';
-   setAssessmentSyncStatus('Berhasil: hasil assessment sudah terverifikasi tersimpan di Google Spreadsheet bersama.');
-   return syncAssessmentData(false);
-  }).catch(err=>{
-   $('assessmentSubmitMessage').textContent='Belum tersinkron ke perangkat lain. Data masih tersimpan di perangkat ini.';
-   setAssessmentSyncStatus('GAGAL mengirim ke cloud: '+err.message,true);
-  });
- }
- else {setAssessmentSyncStatus('Belum terhubung ke penyimpanan bersama. Data ini hanya ada di perangkat pengisi sampai URL Web App disetel.',true);$('assessmentSubmitMessage').textContent='Tersimpan di HP ini saja — belum masuk ke rekap bersama.';}
+ $('assessmentSubmitMessage').textContent='Mengirim hasil assessment ke database…';
+  try{
+   await insertAssessmentRecord(record);
+   const all=mergeAssessmentRows(assessmentRecords(),[record]);saveAssessmentRecords(all);
+   $('assessmentSubmitMessage').textContent='Berhasil tersimpan di database bersama. Admin dapat melihat hasilnya di rekap.';
+   setAssessmentSyncStatus('Berhasil: hasil assessment sudah tersimpan di Supabase.');
+   $('assessmentForm').reset();$('assessmentPeriod').value=$('month').value||new Date().toISOString().slice(0,7);
+   $('assessmentForm').hidden=true;$('assessmentPassword').value='';authenticatedAssessmentName='';$('assessmentAuthMessage').textContent='';
+   if(currentAssessmentAdmin)await loadAssessmentFromSupabase();
+  }catch(err){$('assessmentSubmitMessage').textContent='Gagal menyimpan ke database: '+err.message+' Silakan coba kirim kembali.';setAssessmentSyncStatus('GAGAL menyimpan ke Supabase: '+err.message,true)}
 });
 $('assessmentExport').addEventListener('click',()=>{
  const rows=assessmentRecords();if(!rows.length){alert('Belum ada assessment untuk diekspor.');return}
@@ -772,25 +702,13 @@ $('assessmentExport').addEventListener('click',()=>{
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='EIGER2077_Self_Assessment.csv';a.click();URL.revokeObjectURL(url);
 });
 renderAssessmentRecords();
-$('assessmentSyncUrl').value=assessmentSyncUrl();
-$('assessmentSaveSyncUrl').addEventListener('click',()=>{const url=$('assessmentSyncUrl').value.trim();if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(?:[?#].*)?$/.test(url)){setAssessmentSyncStatus('URL tidak valid. Gunakan URL deployment Apps Script yang berakhiran /exec.',true);return}localStorage.setItem(ASSESSMENT_SYNC_URL_KEY,url);syncAssessmentData(true);});
-$('assessmentSyncNow').addEventListener('click',()=>syncAssessmentData(true));
-$('assessmentRecapUnlock').addEventListener('click',()=>{if(!$('assessmentRecapContent').hidden)syncAssessmentData(true)});
-$('assessmentToggle').addEventListener('click',()=>{if(!$('assessmentPanel').hidden&&assessmentSyncUrl())syncAssessmentData(false)});
-
-// Sinkronisasi berkala selama dashboard terbuka; spreadsheet tidak perlu dihubungkan ulang.
-loadPublishedCsv(false);
-setInterval(()=>loadPublishedCsv(true),AUTO_SYNC_MS);
-// Tarik data bersama saat halaman dibuka dan perbarui rekap yang sedang dibuka secara berkala.
-if(assessmentSyncUrl())syncAssessmentData(true);
-setInterval(()=>{
- if(assessmentSyncUrl()&&!document.hidden&&(!$('assessmentRecapContent').hidden||!$('assessmentPanel').hidden))syncAssessmentData(false);
-},15000);
-document.addEventListener('visibilitychange',()=>{
- if(!document.hidden){
-  if(!isManualUpload)loadPublishedCsv(true);
-  if(assessmentSyncUrl())syncAssessmentData(false);
- }
-});
+if(!assessmentDb)setAssessmentSyncStatus('Supabase belum dikonfigurasi. Lengkapi URL dan publishable key di supabase-config.js.',true);
+else setAssessmentSyncStatus('Supabase siap. Form dapat menerima pengisian; rekap memerlukan login admin.');
+$('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
+(async()=>{
+ if(!assessmentDb)return;const {data}=await assessmentDb.auth.getSession(),user=data&&data.session&&data.session.user;
+ if(user){try{if(await verifyAssessmentAdmin(user)){currentAssessmentAdmin=user;$('assessmentRecapLogin').hidden=true;$('assessmentRecapContent').hidden=false;$('assessmentAdminSession').textContent='Login sebagai '+(user.email||'Admin');await loadAssessmentFromSupabase()}else await assessmentDb.auth.signOut()}catch(err){setAssessmentSyncStatus('Gagal memulihkan sesi admin: '+err.message,true)}}
+})();
+loadPublishedCsv(false);setInterval(()=>loadPublishedCsv(true),AUTO_SYNC_MS);
 </script>
 </body></html>
