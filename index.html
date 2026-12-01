@@ -191,6 +191,17 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
     <p class="kpi-note">Self Assessment disimpan di Supabase. Data rekap hanya dapat dibaca oleh akun admin terdaftar.</p>
     <div id="assessmentSyncStatus" class="kpi-note" style="margin-top:8px">Memeriksa konfigurasi Supabase…</div>
    </div>
+   <div class="card" style="margin:12px 0;background:#fffaf0;border:1px solid #ead9ad">
+    <h3 style="font-size:13px;margin:0 0 8px">Migrasi Data Lama ke Supabase</h3>
+    <p class="kpi-note">Migrasikan hasil assessment yang tersimpan di browser lama, atau unggah file JSON hasil ekspor. Data sumber tidak akan dihapus.</p>
+    <div id="legacyAssessmentCount" class="kpi-note" style="margin:8px 0">Memeriksa data lama di browser ini…</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+     <button type="button" id="migrateLegacyAssessment">Migrasikan Data dari Browser Ini</button>
+     <input type="file" id="legacyAssessmentFile" accept=".json,application/json" style="max-width:240px">
+     <button type="button" class="secondary" id="migrateLegacyAssessmentFile">Import File JSON</button>
+    </div>
+    <div id="legacyAssessmentStatus" class="kpi-note" style="margin-top:8px">Belum ada proses migrasi.</div>
+   </div>
   </div>
  </div>
 </section>
@@ -445,7 +456,8 @@ $('status').addEventListener('change',render);
 $('customerSearch').addEventListener('input',render);
 
 
-const ASSESSMENT_STORAGE_KEY='eiger2077_sales_team_assessments_v1';
+const ASSESSMENT_STORAGE_KEY='eiger2077_sales_team_assessments_supabase_cache_v1';
+const LEGACY_ASSESSMENT_STORAGE_KEY='eiger2077_sales_team_assessments_v1';
 const SUPABASE_CONFIG=window.EIGER_SUPABASE_CONFIG||{};
 const assessmentDb=(window.supabase&&SUPABASE_CONFIG.url&&SUPABASE_CONFIG.anonKey&&!SUPABASE_CONFIG.url.includes('PASTE_')&&!SUPABASE_CONFIG.anonKey.includes('PASTE_'))?window.supabase.createClient(SUPABASE_CONFIG.url,SUPABASE_CONFIG.anonKey):null;
 let currentAssessmentAdmin=null;
@@ -470,7 +482,51 @@ async function loadAssessmentFromSupabase(){
 async function insertAssessmentRecord(record){
  requireAssessmentDb();const r=normalizeAssessmentRecord(record);
  const {error}=await assessmentDb.from('assessment_submissions').insert({id:r.id,submitted_at:r.submittedAt,name:r.name,period:r.period,week:r.week,average:Number(r.average||0),answers:r.answers||[]});
- if(error&&error.code!=='23505')throw error;
+ if(error&&error.code==='23505')return false;
+ if(error)throw error;
+ return true;
+}
+function readLegacyAssessmentRecords(){
+ try{
+  const parsed=JSON.parse(localStorage.getItem(LEGACY_ASSESSMENT_STORAGE_KEY)||'[]');
+  if(Array.isArray(parsed))return parsed;
+  if(parsed&&Array.isArray(parsed.records))return parsed.records;
+  return [];
+ }catch(e){return []}
+}
+function normalizeLegacyAssessmentRecord(raw){
+ const r={...raw};
+ r.name=String(r.name||r.salesPerson||'').trim();
+ r.submittedAt=r.submittedAt||r.submitted_at||r.timestamp||'';
+ r.period=String(r.period||'').trim();
+ r.week=String(r.week||'').trim();
+ r.average=Number(r.average??r.averageScore??0);
+ r.answers=Array.isArray(r.answers)?r.answers:[];
+ if(!r.id)r.id=[r.name,r.period,r.week,r.submittedAt].join('|');
+ return r;
+}
+function setLegacyAssessmentStatus(message,isError=false){
+ const el=$('legacyAssessmentStatus');if(el){el.textContent=message;el.style.color=isError?'#b45309':''}
+}
+function updateLegacyAssessmentCount(){
+ const count=readLegacyAssessmentRecords().length,el=$('legacyAssessmentCount');
+ if(el)el.textContent=count?count+' data lama terdeteksi pada browser ini.':'Tidak ada data lama terdeteksi pada browser ini.';
+ const btn=$('migrateLegacyAssessment');if(btn)btn.disabled=!count;
+}
+async function migrateLegacyAssessmentRows(rawRows,sourceLabel){
+ requireAssessmentDb();
+ if(!currentAssessmentAdmin)throw new Error('Login admin diperlukan untuk migrasi.');
+ const rows=rawRows.map(normalizeLegacyAssessmentRecord);
+ let inserted=0,duplicates=0,rejected=0;
+ for(const r of rows){
+  if(!r.name||!r.submittedAt||!r.period||!['Week 1','Week 3'].includes(r.week)||!Array.isArray(r.answers)){rejected++;continue}
+  try{const added=await insertAssessmentRecord(r);if(added)inserted++;else duplicates++}
+  catch(err){rejected++;setLegacyAssessmentStatus('Gagal pada data '+r.name+': '+err.message,true)}
+ }
+ await loadAssessmentFromSupabase();
+ const summary='Migrasi '+sourceLabel+' selesai. Berhasil ditambahkan: '+inserted+'; sudah ada (duplikat): '+duplicates+'; ditolak: '+rejected+'. Data sumber tetap dipertahankan.';
+ setLegacyAssessmentStatus(summary,rejected>0);
+ return {inserted,duplicates,rejected};
 }
 const assessmentGroups=[
  {title:'B. Sales Achievement · Pencapaian Penjualan',items:[
@@ -659,6 +715,23 @@ $('assessmentReportPerson').addEventListener('change',renderIndividualAssessment
 $('assessmentRecapPassword').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
 $('assessmentRecapEmail').addEventListener('keydown',e=>{if(e.key==='Enter')$('assessmentRecapUnlock').click()});
 $('assessmentRecapLock').addEventListener('click',async function(){if(assessmentDb)await assessmentDb.auth.signOut();currentAssessmentAdmin=null;saveAssessmentRecords([]);renderAssessmentRecords();$('assessmentRecapContent').hidden=true;$('assessmentRecapLogin').hidden=false;$('assessmentRecapMessage').textContent='Anda sudah logout.'});
+$('migrateLegacyAssessment').addEventListener('click',async()=>{
+ try{const rows=readLegacyAssessmentRecords();if(!rows.length){setLegacyAssessmentStatus('Tidak ada data lama di browser ini.',true);return}
+ $('migrateLegacyAssessment').disabled=true;setLegacyAssessmentStatus('Sedang memigrasikan '+rows.length+' data dari browser ini…');
+ await migrateLegacyAssessmentRows(rows,'penyimpanan browser');
+ }catch(err){setLegacyAssessmentStatus('Migrasi gagal: '+err.message,true)}
+ finally{updateLegacyAssessmentCount();$('migrateLegacyAssessment').disabled=!readLegacyAssessmentRecords().length}
+});
+$('migrateLegacyAssessmentFile').addEventListener('click',async()=>{
+ const file=$('legacyAssessmentFile').files[0];if(!file){setLegacyAssessmentStatus('Pilih file JSON terlebih dahulu.',true);return}
+ try{
+  const parsed=JSON.parse(await file.text()),rows=Array.isArray(parsed)?parsed:(parsed&&Array.isArray(parsed.records)?parsed.records:null);
+  if(!rows)throw new Error('Format JSON harus berupa array data atau objek dengan properti records.');
+  setLegacyAssessmentStatus('Sedang mengimpor '+rows.length+' data dari file '+file.name+'…');
+  await migrateLegacyAssessmentRows(rows,'file '+file.name);
+ }catch(err){setLegacyAssessmentStatus('Import gagal: '+err.message,true)}
+});
+
 $('assessmentToggle').addEventListener('click',()=>{$('assessmentPanel').hidden=!$('assessmentPanel').hidden;$('assessmentToggle').textContent=$('assessmentPanel').hidden?'Buka Form Evaluasi':'Tutup Form Evaluasi';if(!$('assessmentPanel').hidden)renderAssessmentNames()});
 $('assessmentLogin').addEventListener('click',()=>{
  const name=$('assessmentName').value,password=$('assessmentPassword').value.trim();
@@ -702,6 +775,7 @@ $('assessmentExport').addEventListener('click',()=>{
 renderAssessmentRecords();
 if(!assessmentDb)setAssessmentSyncStatus('Supabase belum dikonfigurasi. Lengkapi URL dan publishable key di supabase-config.js.',true);
 else setAssessmentSyncStatus('Supabase siap. Form dapat menerima pengisian; rekap memerlukan login admin.');
+updateLegacyAssessmentCount();
 
 (async()=>{
  if(!assessmentDb)return;const {data}=await assessmentDb.auth.getSession(),user=data&&data.session&&data.session.user;
