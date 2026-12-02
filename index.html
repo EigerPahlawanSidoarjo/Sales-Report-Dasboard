@@ -119,6 +119,28 @@ td{border-bottom-color:#e8eef6}
 .nik-access-card input:focus{border-color:#1682c8;box-shadow:0 0 0 3px rgba(22,130,200,.13)}
 @media(max-width:760px){header{padding-top:22px;padding-bottom:22px}.toolbar,.card,.analytics-card{border-radius:14px}}
 
+
+/* Header brand lockup and larger dashboard title */
+.dashboard-header{display:flex;align-items:center;gap:26px;min-height:150px}
+.header-brand{width:142px;min-width:142px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;line-height:1}
+.eiger-mark{width:57px;height:43px;margin-bottom:3px}
+.brand-word{font-size:36px;font-weight:950;letter-spacing:1.5px;line-height:1;font-family:Arial,sans-serif}
+.brand-tagline{font-size:7px;font-weight:800;letter-spacing:2px;margin-top:5px;white-space:nowrap}
+.header-divider{height:86px;width:1px;background:rgba(255,255,255,.32)}
+.header-copy h1{font-size:clamp(34px,4vw,46px);font-weight:900;letter-spacing:1.2px;line-height:1.08;margin:7px 0}
+.header-copy p{font-size:15px;margin-top:5px}
+@media(max-width:560px){
+ .dashboard-header{gap:14px;min-height:125px}
+ .header-brand{width:95px;min-width:95px}
+ .eiger-mark{width:43px;height:34px}
+ .brand-word{font-size:27px}
+ .brand-tagline{font-size:5px;letter-spacing:1.2px}
+ .header-divider{height:70px}
+ .header-copy h1{font-size:clamp(25px,7vw,34px);letter-spacing:.5px}
+ .header-copy .tag{font-size:9px;letter-spacing:1.1px}
+ .header-copy p{font-size:12px}
+}
+
 </style>
 </head>
 <body class="nik-locked">
@@ -150,7 +172,18 @@ td{border-bottom-color:#e8eef6}
 })();
 </script>
 
-<header><div class="tag">EIGER ADVENTURE · STORE 2077</div><h1>SALES REPORT</h1><p>Eiger Pahlawan Sidoarjo</p></header>
+<header class="dashboard-header">
+ <div class="header-brand" aria-label="EIGER Tropical Adventure">
+  <svg class="eiger-mark" viewBox="0 0 64 48" role="img" aria-label="Simbol pegunungan">
+   <path d="M3 43 24 5l10 18 7-12 20 32H3Z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>
+   <path d="m17 43 7-13 7 13M34 43l7-13 8 13" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+  </svg>
+  <span class="brand-word">EIGER</span>
+  <span class="brand-tagline">TROPICAL ADVENTURE</span>
+ </div>
+ <div class="header-divider"></div>
+ <div class="header-copy"><div class="tag">EIGER ADVENTURE · STORE 2077</div><h1>SALES REPORT</h1><p>Eiger Pahlawan Sidoarjo</p></div>
+</header>
 <main>
 <section class="toolbar">
  <div class="field"><label>SUMBER DATA UTAMA</label><div style="padding:9px 11px;border:1px solid var(--line);border-radius:8px;background:#f8faf8">Google Spreadsheet · cek otomatis tiap 60 detik</div></div>
