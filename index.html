@@ -307,7 +307,7 @@ td{border-bottom-color:#e8eef6}
   <div id="assessmentRecapContent" hidden>
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:10px 0">
     <span class="kpi-note" id="assessmentAdminSession"></span>
-    <div><button type="button" class="secondary" id="assessmentExport">Export CSV</button> <button type="button" class="secondary" id="assessmentRecapLock">Logout Admin</button></div>
+    <div><button type="button" class="secondary" id="assessmentExport">Export CSV</button> <button type="button" class="secondary" id="assessmentClearAll" style="background:#991b1b;color:#fff">Hapus Semua Hasil</button> <button type="button" class="secondary" id="assessmentRecapLock">Logout Admin</button></div>
    </div>
    <div class="table-wrap"><table><thead><tr><th>Waktu Submit</th><th>Periode</th><th>Week</th><th>Sales Person</th><th class="num">Rata-rata Nilai</th><th>Status</th></tr></thead><tbody id="assessmentRecords"><tr><td colspan="6" class="empty">Belum ada assessment tersimpan di browser ini</td></tr></tbody></table></div>
    <div class="card" style="margin-top:14px;background:#f8faf8">
@@ -779,10 +779,18 @@ const assessmentGroups=[
  ]}
 ];
 let authenticatedAssessmentName='';
-function renderAssessmentNames(){
+let assessmentCompletedNames=new Set();
+async function loadAssessmentCompletionNames(){
+ if(!assessmentDb)return;
+ const {data,error}=await assessmentDb.rpc('get_assessment_completion_names');
+ if(error)throw error;
+ assessmentCompletedNames=new Set((data||[]).map(r=>String(r.name||'').trim()).filter(Boolean).map(norm));
+}
+async function renderAssessmentNames(){
  const names=[...new Set(sourceRows.map(r=>clean(r['Sales Person'])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ try{await loadAssessmentCompletionNames()}catch(e){setAssessmentSyncStatus('Status pengisian belum dapat dimuat: '+e.message,true)}
  const select=$('assessmentName'),previous=select.value;
- select.innerHTML='<option value="">Pilih nama Sales Person</option>'+names.map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join('');
+ select.innerHTML='<option value="">Pilih nama Sales Person</option>'+names.map(n=>'<option value="'+esc(n)+'">'+(assessmentCompletedNames.has(norm(n))?'✓ SUDAH MENGISI · ':'')+esc(n)+'</option>').join('');
  if(names.includes(previous))select.value=previous;
 }
 function renderAssessmentSalesSummary(){
@@ -1028,6 +1036,23 @@ $('assessmentForm').addEventListener('submit',async e=>{
    if(currentAssessmentAdmin)await loadAssessmentFromSupabase();
   }catch(err){$('assessmentSubmitMessage').textContent='Gagal menyimpan ke database: '+err.message+' Silakan coba kirim kembali.';setAssessmentSyncStatus('GAGAL menyimpan ke Supabase: '+err.message,true)}
 });
+ $('assessmentClearAll').addEventListener('click',async()=>{
+  if(!currentAssessmentAdmin){alert('Login admin diperlukan.');return}
+  const ok=confirm('HAPUS SELURUH DATA JAWABAN DAN HASIL SELF ASSESSMENT dari database? Nama yang sudah pernah mengisi akan tetap ditandai SUDAH MENGISI. Tindakan ini tidak dapat dibatalkan.');
+  if(!ok)return;
+  const second=prompt('Ketik HAPUS SEMUA untuk konfirmasi penghapusan permanen.');
+  if(second!=='HAPUS SEMUA')return;
+  const btn=$('assessmentClearAll');btn.disabled=true;btn.textContent='Menghapus…';
+  try{
+   const {data,error}=await assessmentDb.rpc('reset_assessment_submissions_preserve_completion');
+   if(error)throw error;
+   saveAssessmentRecords([]);renderAssessmentRecords();$('assessmentIndividualReport').innerHTML='<div class="empty">Data hasil telah dikosongkan.</div>';$('assessmentReportPerson').innerHTML='<option value="">Belum ada hasil assessment</option>';
+   await loadAssessmentCompletionNames();await renderAssessmentNames();
+   setAssessmentSyncStatus('Semua hasil/jawaban dihapus. '+(data?.preserved_names??assessmentCompletedNames.size)+' nama tetap ditandai sudah mengisi.');
+   alert('Data hasil Self Assessment berhasil dikosongkan. Status sudah mengisi tetap dipertahankan.');
+  }catch(err){setAssessmentSyncStatus('Gagal menghapus data: '+err.message,true);alert('Gagal menghapus: '+err.message)}
+  finally{btn.disabled=false;btn.textContent='Hapus Semua Hasil'}
+ });
 $('assessmentExport').addEventListener('click',()=>{
  const rows=assessmentRecords();if(!rows.length){alert('Belum ada assessment untuk diekspor.');return}
  const csvCell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
