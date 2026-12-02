@@ -443,11 +443,23 @@ function renderCustomerDetail(rows,totalSales){
 let selectedSalesPerson='';
 
 const dashboardCharts={};
-function drawDashboardChart(id,config){
- if(typeof Chart==='undefined')return;
- const canvas=$(id);if(!canvas)return;
+const pendingDashboardCharts={};
+let dashboardChartFallbackLoading=false;
+function paintDashboardChart(id,config){
+ const canvas=$(id);if(!canvas||typeof Chart==='undefined')return;
  if(dashboardCharts[id]){dashboardCharts[id].data=config.data;dashboardCharts[id].options=config.options||{};dashboardCharts[id].update();}
  else dashboardCharts[id]=new Chart(canvas,config);
+}
+function drawDashboardChart(id,config){
+ if(typeof Chart!=='undefined'){paintDashboardChart(id,config);return;}
+ pendingDashboardCharts[id]=config;
+ if(dashboardChartFallbackLoading)return;
+ dashboardChartFallbackLoading=true;
+ const fallback=document.createElement('script');
+ fallback.src='https://unpkg.com/chart.js@4.4.7/dist/chart.umd.js';
+ fallback.onload=()=>{dashboardChartFallbackLoading=false;Object.entries(pendingDashboardCharts).forEach(([chartId,chartConfig])=>paintDashboardChart(chartId,chartConfig));};
+ fallback.onerror=()=>{dashboardChartFallbackLoading=false;document.querySelectorAll('.chart-box').forEach(box=>{box.innerHTML='<div style="height:100%;display:grid;place-items:center;text-align:center;color:#68756e;font-size:13px;padding:20px">Diagram gagal dimuat karena library grafik tidak dapat diakses. Periksa koneksi internet atau pemblokir CDN, lalu muat ulang halaman.</div>';});};
+ document.head.appendChild(fallback);
 }
 function renderDashboardCharts(daily,rows,baseRows,month,yy,mm,lastDay,decemberDailyPct,decemberPctTotal,monthlyTarget){
  const labels=Array.from({length:lastDay},(_,i)=>String(i+1).padStart(2,'0'));
