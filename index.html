@@ -599,7 +599,7 @@ function render(){
  const targetRemaining=Math.max(0,monthlyTarget-mtd);
  $('forecastSales').textContent=rupiah(salesLandingForecast);
  const forecastAchievementPct=monthlyTarget>0?salesLandingForecast/monthlyTarget*100:0;
- $('forecastNote').textContent='Estimasi pencapaian target: '+forecastAchievementPct.toFixed(1)+'% · '+rupiah(salesToDate)+' sales aktual s.d. tgl '+periodCutoff+' + '+rupiah(remainingDailyTarget)+' target harian tersisa';
+ $('forecastNote').textContent='Estimasi pencapaian target: '+forecastAchievementPct.toFixed(1)+'%';
  $('monthlyTarget').textContent=rupiah(monthlyTarget);
  $('targetProgressBar').style.width=Math.min(100,Math.max(0,targetPct))+'%';
  $('targetProgressText').textContent=targetPct.toFixed(1)+'% tercapai · '+(mtd>=monthlyTarget?'Target terlampaui '+rupiah(mtd-monthlyTarget):'Sisa '+rupiah(targetRemaining));
