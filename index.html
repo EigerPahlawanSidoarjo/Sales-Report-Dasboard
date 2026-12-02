@@ -790,7 +790,12 @@ async function renderAssessmentNames(){
  const uniqueNames=new Map();
  sourceRows.forEach(r=>{
   const name=clean(r['Sales Person']);
-  const key=norm(name);
+  // Normalisasi karakter tersembunyi/variasi spasi agar nama yang sama tidak tampil ganda.
+  const normalized=norm(name).normalize('NFKC').replace(/[\\u200B-\\u200D\\uFEFF]/g,'');
+  const compactKey=normalized.replace(/[^\\p{L}\\p{N}]/gu,'');
+  // Nabilla dan Octavia ditampilkan masing-masing satu kali meskipun ada variasi penulisan.
+  const firstName=compactKey.match(/^(nabilla|octavia)/);
+  const key=firstName?firstName[1]:compactKey;
   if(name&&!uniqueNames.has(key))uniqueNames.set(key,name);
  });
  const names=[...uniqueNames.values()].sort((a,b)=>a.localeCompare(b,'id'));
