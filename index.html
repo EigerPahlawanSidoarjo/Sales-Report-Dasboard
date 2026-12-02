@@ -95,6 +95,8 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
 </section>
 <section class="kpis">
  <div class="card"><div class="kpi-label">Sales Hari Ini</div><div class="kpi-value" id="today">Rp 0</div><div class="kpi-note" id="todayNote">Tanggal berjalan</div></div>
+ <div class="card"><div class="kpi-label">Sales Kumulatif 1–Hari Berjalan</div><div class="kpi-value" id="salesToDate">Rp 0</div><div class="kpi-note" id="salesToDateNote">Akumulasi sales dari tanggal 1</div></div>
+ <div class="card"><div class="kpi-label">Target Kumulatif 1–Hari Berjalan</div><div class="kpi-value" id="targetToDate">Rp 0</div><div class="kpi-note" id="targetToDateNote">Akumulasi target sampai hari ini</div></div>
  <div class="card"><div class="kpi-label">Total Transaksi</div><div class="kpi-value" id="trx">0</div><div class="kpi-note">Nomor invoice/order unik</div></div>
  <div class="card"><div class="kpi-label">Rata-rata per Transaksi</div><div class="kpi-value" id="avg">Rp 0</div><div class="kpi-note">Total sales ÷ transaksi</div></div>
  <div class="card"><div class="kpi-label">UPT (Unit per Transaction)</div><div class="kpi-value" id="upt">0.00</div><div class="kpi-note">Total Qty ÷ total transaksi</div></div>
@@ -414,6 +416,12 @@ function render(){
  const monthlyTarget=1260000000;
  const decemberDailyPct=[2.47,2.48,2.48,2.69,3.47,3.47,2.48,2.48,2.48,2.48,3.64,3.81,3.81,2.54,2.54,2.75,2.75,2.97,3.60,3.60,3.39,3.60,3.60,3.81,3.60,4.24,4.24,3.39,3.39,3.60,4.13];
  const decemberPctTotal=decemberDailyPct.reduce((sum,pct)=>sum+pct,0);
+ const currentMonthKey=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+ const periodCutoff=month===currentMonthKey?today.getDate():(month<currentMonthKey?new Date(yy,mm,0).getDate():0);
+ const salesToDate=[...daily.entries()].reduce((sum,[date,sales])=>Number(date.slice(8,10))<=periodCutoff?sum+sales:sum,0);
+ const targetToDate=month==='2026-12'
+  ?monthlyTarget*decemberDailyPct.slice(0,periodCutoff).reduce((sum,pct)=>sum+pct,0)/decemberPctTotal
+  :monthlyTarget*periodCutoff/new Date(yy,mm,0).getDate();
  let dailyHtml='',cumulativeTargetRunning=0;
  for(let day=1;day<=lastDay;day++){
   const k=yy+'-'+String(mm).padStart(2,'0')+'-'+String(day).padStart(2,'0'),v=daily.get(k)||0;
@@ -428,7 +436,12 @@ function render(){
  $('daily').innerHTML=dailyHtml||'<tr><td colspan="6" class="empty">Tidak ada data</td></tr>';
  const mtd=rows.reduce((s,r)=>s+r._net,0),overallMtd=baseRows.reduce((s,r)=>s+r._net,0),todaySales=rows.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+r._net,0);
  const invoices=new Set(rows.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
- $('today').textContent=rupiah(todaySales);$('trx').textContent=number(invoices.size);$('avg').textContent=rupiah(invoices.size?mtd/invoices.size:0);const uptQty=rows.reduce((s,r)=>s+(r._uptQty??r._qty),0);$('upt').textContent=(invoices.size?uptQty/invoices.size:0).toFixed(2);
+ $('today').textContent=rupiah(todaySales);
+ $('salesToDate').textContent=rupiah(salesToDate);
+ $('salesToDateNote').textContent='Tanggal 1–'+(periodCutoff||0)+' '+new Date(yy,mm-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ $('targetToDate').textContent=rupiahDecimal(targetToDate);
+ $('targetToDateNote').textContent='Target kumulatif sampai tanggal '+(periodCutoff||0);
+ $('trx').textContent=number(invoices.size);$('avg').textContent=rupiah(invoices.size?mtd/invoices.size:0);const uptQty=rows.reduce((s,r)=>s+(r._uptQty??r._qty),0);$('upt').textContent=(invoices.size?uptQty/invoices.size:0).toFixed(2);
  const targetPct=mtd/monthlyTarget*100;
  const targetRemaining=Math.max(0,monthlyTarget-mtd);
  $('mtdSales').textContent=rupiah(mtd);
