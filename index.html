@@ -412,18 +412,18 @@ function render(){
  const daily=new Map();rows.forEach(r=>{const k=keyDate(r._date);daily.set(k,(daily.get(k)||0)+r._net)});
  const lastDay=month==='2026-12'?31:(month===today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')?today.getDate():new Date(yy,mm,0).getDate());
  const monthlyTarget=1260000000;
- const decemberCumulativePct=[2.5,4.9,7.4,10.1,13.6,17.1,19.5,22.0,24.5,27.0,30.6,34.4,38.2,40.8,43.3,46.1,48.8,51.8,55.4,59.0,62.4,66.0,69.6,73.4,77.0,81.3,85.5,88.9,92.3,95.9,100.0];
- let dailyHtml='';
+ const decemberDailyPct=[2.47,2.48,2.48,2.69,3.47,3.47,2.48,2.48,2.48,2.48,3.64,3.81,3.81,2.54,2.54,2.75,2.75,2.97,3.60,3.60,3.39,3.60,3.60,3.81,3.60,4.24,4.24,3.39,3.39,3.60,4.13];
+ const decemberPctTotal=decemberDailyPct.reduce((sum,pct)=>sum+pct,0);
+ let dailyHtml='',cumulativeTargetRunning=0;
  for(let day=1;day<=lastDay;day++){
   const k=yy+'-'+String(mm).padStart(2,'0')+'-'+String(day).padStart(2,'0'),v=daily.get(k)||0;
   const isDecember2026=month==='2026-12';
-  const cumulativePct=isDecember2026?decemberCumulativePct[day-1]:day/new Date(yy,mm,0).getDate()*100;
-  const previousPct=day>1?(isDecember2026?decemberCumulativePct[day-2]:(day-1)/new Date(yy,mm,0).getDate()*100):0;
-  const dailyContribution=cumulativePct-previousPct;
-  const dailyTarget=monthlyTarget*dailyContribution/100;
-  const cumulativeTarget=monthlyTarget*cumulativePct/100;
+  const dailyContribution=isDecember2026?decemberDailyPct[day-1]:100/new Date(yy,mm,0).getDate();
+  const dailyTarget=isDecember2026?monthlyTarget*dailyContribution/decemberPctTotal:monthlyTarget*dailyContribution/100;
+  cumulativeTargetRunning+=dailyTarget;
+  const cumulativeTarget=cumulativeTargetRunning;
   const dailyAchievement=dailyTarget>0?v/dailyTarget*100:0;
-  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiahDecimal(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(1)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
+  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiahDecimal(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(2)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
  }
  $('daily').innerHTML=dailyHtml||'<tr><td colspan="6" class="empty">Tidak ada data</td></tr>';
  const mtd=rows.reduce((s,r)=>s+r._net,0),overallMtd=baseRows.reduce((s,r)=>s+r._net,0),todaySales=rows.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+r._net,0);
