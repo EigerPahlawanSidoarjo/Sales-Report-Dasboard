@@ -6,10 +6,10 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-:root{--bg:#f3f5f4;--card:#fff;--ink:#17211c;--muted:#68756e;--line:#e3e9e5;--green:#176b45;--green2:#e8f3ed}
+:root{--bg:#f2f6fc;--card:#fff;--ink:#10243b;--muted:#65758b;--line:#dfe8f3;--green:#0756a6;--green2:#e7f1fc}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial, sans-serif}
-header{background:#14251d;color:white;padding:22px max(18px,calc((100% - 1200px)/2))}
-header .tag{font-size:11px;letter-spacing:2px;color:#b8d5c4}h1{margin:5px 0;font-size:24px}header p{margin:0;color:#c9d8cf}
+header{background:linear-gradient(120deg,#062b55 0%,#0756a6 58%,#1682c8 100%);color:white;padding:26px max(18px,calc((100% - 1200px)/2));box-shadow:0 10px 30px rgba(5,54,104,.18)}
+header .tag{font-size:11px;letter-spacing:2px;color:#c7e3ff}h1{margin:5px 0;font-size:24px}header p{margin:0;color:#d7eaff}
 main{max-width:1200px;margin:22px auto;padding:0 16px}
 .toolbar,.card{background:var(--card);border:1px solid var(--line);border-radius:13px}
 .toolbar{padding:14px;display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-bottom:16px}
@@ -48,7 +48,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
 .nik-access-card p{font-size:13px;line-height:1.55;color:#68756e;margin:0 0 16px}
 .nik-access-card p.access-warning{font-size:10px;line-height:1.45;color:#89938d;background:#f6f8f6;border-radius:8px;padding:8px 10px;margin:0 0 16px}
 .nik-access-card input{display:block;width:100%;font-size:20px;text-align:center;letter-spacing:4px;padding:14px 12px;margin:0 0 12px;border:1px solid #d8e2db;border-radius:10px;outline:none}
-.nik-access-card input:focus{border-color:#176b45;box-shadow:0 0 0 3px #176b4520}
+.nik-access-card input:focus{border-color:#0756a6;box-shadow:0 0 0 3px #0756a620}
 .nik-access-card button{width:100%;padding:13px;border-radius:10px;letter-spacing:.5px}
 #nikAccessError{min-height:20px;color:#b42318;font-size:12px;margin-top:10px}
 @media(max-width:480px){#nikAccessOverlay{padding:16px}.nik-access-card{border-radius:18px;padding:25px 20px}}
@@ -87,6 +87,37 @@ td.num,th.num{white-space:nowrap}
 .chart-box.compact{height:270px}
 .analytics-chip{font-size:10px;font-weight:700;color:var(--green);background:var(--green2);padding:5px 9px;border-radius:20px;white-space:nowrap}
 @media(max-width:760px){.analytics-grid{grid-template-columns:1fr}.analytics-card.wide{grid-column:auto}.analytics-card{padding:14px}.chart-box{height:250px}.chart-box.compact{height:240px}}
+
+
+/* EIGER BLUE · modern dashboard refresh */
+:root{--bg:#f2f6fc;--card:#ffffff;--ink:#10243b;--muted:#65758b;--line:#dfe8f3;--green:#0756a6;--green2:#e7f1fc;color-scheme:light}
+body{background:radial-gradient(ellipse at 12% 0%,rgba(35,126,199,.07),transparent 34%),var(--bg);color:var(--ink)}
+header{background:linear-gradient(115deg,#062b55 0%,#0756a6 58%,#1682c8 100%);box-shadow:0 10px 30px rgba(5,54,104,.18);padding-top:27px;padding-bottom:27px}
+header .tag{color:#c7e3ff}header p{color:#d7eaff}
+main{margin-top:24px}
+.toolbar,.card,.analytics-card{border:1px solid rgba(211,225,240,.9);border-radius:17px;box-shadow:0 7px 24px rgba(18,57,99,.055);transition:box-shadow .2s ease,transform .2s ease}
+.kpis>.card{background:linear-gradient(160deg,#fff 0%,#fafdff 100%);position:relative;overflow:hidden}
+.kpis>.card:before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#1682c8,#0756a6);border-radius:0 5px 5px 0}
+.kpi-value{color:#073d75;letter-spacing:-.55px}
+.kpi-label{color:#61748b}
+button{background:linear-gradient(120deg,#0756a6,#1682c8);box-shadow:0 4px 10px rgba(7,86,166,.15);transition:filter .2s,transform .2s}
+button:hover{filter:brightness(1.07);transform:translateY(-1px)}
+button.secondary{background:#edf4fc;color:#174b7b;border:1px solid #d6e5f5;box-shadow:none}
+input:focus,select:focus{outline:none;border-color:#1682c8;box-shadow:0 0 0 3px rgba(22,130,200,.12)}
+.target-track,.bar-bg{background:#e8f0f9}
+.target-fill,.bar{background:linear-gradient(90deg,#0756a6,#35a0df)}
+th{background:#f1f6fc;color:#5c7189}
+td{border-bottom-color:#e8eef6}
+#people tr[data-sales]:hover{background:#edf6ff}
+#people tr.selected-sales{background:#dceeff}
+.analytics-card{box-shadow:0 8px 25px rgba(18,57,99,.06)}
+.analytics-chip{color:#0756a6;background:#e7f1fc}
+.table-wrap{border-color:#e1eaf4;border-radius:12px}
+#nikAccessOverlay{background:radial-gradient(ellipse at top right,#1682c8 0%,transparent 48%),linear-gradient(145deg,#061d39 0%,#073d75 55%,#0756a6 100%)}
+.nik-access-card{border-radius:24px;box-shadow:0 26px 80px rgba(0,20,50,.3)}
+.nik-access-card .nik-brand{background:#e7f1fc;color:#0756a6}
+.nik-access-card input:focus{border-color:#1682c8;box-shadow:0 0 0 3px rgba(22,130,200,.13)}
+@media(max-width:760px){header{padding-top:22px;padding-bottom:22px}.toolbar,.card,.analytics-card{border-radius:14px}}
 
 </style>
 </head>
@@ -466,15 +497,15 @@ function renderDashboardCharts(daily,rows,baseRows,month,yy,mm,lastDay,decemberD
  const actual=labels.map((_,i)=>daily.get(yy+'-'+String(mm).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'))||0);
  const targets=labels.map((_,i)=>month==='2026-12'?monthlyTarget*decemberDailyPct[i]/decemberPctTotal:monthlyTarget/new Date(yy,mm,0).getDate());
  drawDashboardChart('dailySalesChart',{type:'line',data:{labels,datasets:[
-  {label:'Sales Aktual',data:actual,borderColor:'#176b45',backgroundColor:'rgba(23,107,69,.13)',fill:true,tension:.32,borderWidth:2.5,pointRadius:2,pointHoverRadius:5},
+  {label:'Sales Aktual',data:actual,borderColor:'#0756a6',backgroundColor:'rgba(7,86,166,.13)',fill:true,tension:.32,borderWidth:2.5,pointRadius:2,pointHoverRadius:5},
   {label:'Target Harian',data:targets,borderColor:'#d28a27',backgroundColor:'rgba(210,138,39,.08)',borderDash:[6,5],fill:false,tension:.25,borderWidth:2,pointRadius:1.5}
  ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:18,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+rupiah(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:16,font:{size:10}}},y:{beginAtZero:true,grid:{color:'rgba(104,117,110,.12)'},ticks:{font:{size:10},callback:v=>v>=1e9?(v/1e9).toFixed(1)+' M':v>=1e6?(v/1e6).toFixed(0)+' jt':v}}}}});
  const people=aggregate(baseRows,'Sales Person').slice(0,8);
- drawDashboardChart('salesPersonChart',{type:'bar',data:{labels:people.map(x=>x[0]),datasets:[{label:'Sales',data:people.map(x=>x[1]),backgroundColor:['#176b45','#2f805a','#4c9670','#6aaa85','#86bc9a','#a2ceb0','#bedfca','#d8eadf'],borderRadius:7,maxBarThickness:26}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rupiah(c.parsed.x)}}},scales:{x:{beginAtZero:true,grid:{color:'rgba(104,117,110,.12)'},ticks:{font:{size:10},callback:v=>v>=1e9?(v/1e9).toFixed(1)+' M':v>=1e6?(v/1e6).toFixed(0)+' jt':v}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+ drawDashboardChart('salesPersonChart',{type:'bar',data:{labels:people.map(x=>x[0]),datasets:[{label:'Sales',data:people.map(x=>x[1]),backgroundColor:['#0756a6','#1672bd','#2589d1','#43a0df','#69b7e8','#8bc9ef','#b1dcf5','#d4edfc'],borderRadius:7,maxBarThickness:26}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rupiah(c.parsed.x)}}},scales:{x:{beginAtZero:true,grid:{color:'rgba(104,117,110,.12)'},ticks:{font:{size:10},callback:v=>v>=1e9?(v/1e9).toFixed(1)+' M':v>=1e6?(v/1e6).toFixed(0)+' jt':v}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
  const cats=aggregate(rows,'Category Lv.3');
  const top=cats.slice(0,5),rest=cats.slice(5).reduce((sum,x)=>sum+x[1],0);
  const mix=top.concat(rest>0?[['Lainnya',rest]]:[]);
- drawDashboardChart('categoryMixChart',{type:'doughnut',data:{labels:mix.map(x=>x[0]),datasets:[{data:mix.map(x=>x[1]),backgroundColor:['#176b45','#39835d','#68a17d','#91b99e','#b8d3bf','#dce9df'],borderColor:'#fff',borderWidth:3,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:12,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+rupiah(c.parsed)}}}}});
+ drawDashboardChart('categoryMixChart',{type:'doughnut',data:{labels:mix.map(x=>x[0]),datasets:[{data:mix.map(x=>x[1]),backgroundColor:['#0756a6','#1672bd','#2589d1','#43a0df','#80c4eb','#c5e5f7'],borderColor:'#fff',borderWidth:3,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:12,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+rupiah(c.parsed)}}}}});
 }
 
 function render(){
