@@ -234,6 +234,7 @@ let isManualUpload=false;
 let syncInProgress=false;
 const AUTO_SYNC_MS=60000;
 const rupiah=n=>'Rp '+Math.round(Number(n)||0).toLocaleString('id-ID');
+const rupiahDecimal=n=>'Rp '+(Number(n)||0).toLocaleString('id-ID',{minimumFractionDigits:2,maximumFractionDigits:2});
 const number=n=>(Number(n)||0).toLocaleString('id-ID');
 const clean=v=>String(v??'').replace(/^\uFEFF/,'').trim();
 const norm=v=>clean(v).toLowerCase().replace(/\s+/g,' ');
@@ -422,7 +423,7 @@ function render(){
   const dailyTarget=monthlyTarget*dailyContribution/100;
   const cumulativeTarget=monthlyTarget*cumulativePct/100;
   const dailyAchievement=dailyTarget>0?v/dailyTarget*100:0;
-  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiah(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(1)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
+  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiahDecimal(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(1)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
  }
  $('daily').innerHTML=dailyHtml||'<tr><td colspan="6" class="empty">Tidak ada data</td></tr>';
  const mtd=rows.reduce((s,r)=>s+r._net,0),overallMtd=baseRows.reduce((s,r)=>s+r._net,0),todaySales=rows.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+r._net,0);
