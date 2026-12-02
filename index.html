@@ -99,7 +99,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
  <div class="card"><div class="kpi-label">Rata-rata per Transaksi</div><div class="kpi-value" id="avg">Rp 0</div><div class="kpi-note">Total sales ÷ transaksi</div></div>
  <div class="card"><div class="kpi-label">UPT (Unit per Transaction)</div><div class="kpi-value" id="upt">0.00</div><div class="kpi-note">Total Qty ÷ total transaksi</div></div>
  <div class="card"><div class="kpi-label">Sales Kumulatif MTD</div><div class="kpi-value" id="mtdSales">Rp 0</div><div class="kpi-note" id="mtdNote">Akumulasi sales bulan berjalan</div></div>
- <div class="card"><div class="kpi-label">Target Bulan Ini</div><div class="kpi-value" id="monthlyTarget">Rp 970.000.000</div><div class="target-track"><div class="target-fill" id="targetProgressBar"></div></div><div class="kpi-note" id="targetProgressText">0% tercapai · Sisa Rp 970.000.000</div></div>
+ <div class="card"><div class="kpi-label">Target Bulan Ini</div><div class="kpi-value" id="monthlyTarget">Rp 1.260.000.000</div><div class="target-track"><div class="target-fill" id="targetProgressBar"></div></div><div class="kpi-note" id="targetProgressText">0% tercapai · Sisa Rp 1.260.000.000</div></div>
 </section>
 <section class="card" id="salesDetail" hidden style="margin-bottom:14px">
  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 id="salesDetailTitle">Detail Sales Person</h2><button class="secondary" id="clearSalesFilter" type="button">Tampilkan Semua Sales</button></div>
@@ -107,7 +107,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
  <h2>Detail Transaksi dan Produk</h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Invoice</th><th>Produk</th><th>Category Lv.3</th><th>Category Lv.4</th><th class="num">Qty</th><th class="num">Net Amount</th></tr></thead><tbody id="salesTransactions"></tbody></table></div>
 </section>
 <section class="grid2">
- <div class="card"><h2>Rekap Sales per Hari</h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th class="num">Sales Harian</th></tr></thead><tbody id="daily"></tbody></table></div></div>
+ <div class="card"><h2>Target & Kontribusi Sales per Hari <span class="sub">· Desember 2026</span></h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th class="num">Sales Aktual</th><th class="num">Target Harian</th><th class="num">Target Kumulatif</th><th class="num">Kontribusi Target</th></tr></thead><tbody id="daily"></tbody></table></div></div>
  <div class="card"><h2>Sales Person <span class="sub">· berdasarkan Net Amount</span></h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Sales Person</th><th class="num">Sales</th><th class="num">Qty</th></tr></thead><tbody id="people"></tbody></table></div></div>
 </section>
 <section class="grid2">
@@ -409,17 +409,24 @@ function render(){
  const rows=selectedSalesPerson?baseRows.filter(r=>(clean(r['Sales Person'])||'(Tidak diisi)')===selectedSalesPerson):baseRows;
  visibleRows=rows;
  const daily=new Map();rows.forEach(r=>{const k=keyDate(r._date);daily.set(k,(daily.get(k)||0)+r._net)});
- const lastDay=month===today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')?today.getDate():new Date(yy,mm,0).getDate();
+ const lastDay=month==='2026-12'?31:(month===today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')?today.getDate():new Date(yy,mm,0).getDate());
+ const monthlyTarget=1260000000;
+ const decemberCumulativePct=[2.5,4.9,7.4,10.1,13.6,17.1,19.5,22.0,24.5,27.0,30.6,34.4,38.2,40.8,43.3,46.1,48.8,51.8,55.4,59.0,62.4,66.0,69.6,73.4,77.0,81.3,85.5,88.9,92.3,95.9,100.0];
  let dailyHtml='';
  for(let day=1;day<=lastDay;day++){
   const k=yy+'-'+String(mm).padStart(2,'0')+'-'+String(day).padStart(2,'0'),v=daily.get(k)||0;
-  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td></tr>';
+  const isDecember2026=month==='2026-12';
+  const cumulativePct=isDecember2026?decemberCumulativePct[day-1]:day/new Date(yy,mm,0).getDate()*100;
+  const previousPct=day>1?(isDecember2026?decemberCumulativePct[day-2]:(day-1)/new Date(yy,mm,0).getDate()*100):0;
+  const dailyContribution=cumulativePct-previousPct;
+  const dailyTarget=monthlyTarget*dailyContribution/100;
+  const cumulativeTarget=monthlyTarget*cumulativePct/100;
+  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiah(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(1)+'%</td></tr>';
  }
- $('daily').innerHTML=dailyHtml||'<tr><td colspan="2" class="empty">Tidak ada data</td></tr>';
+ $('daily').innerHTML=dailyHtml||'<tr><td colspan="5" class="empty">Tidak ada data</td></tr>';
  const mtd=rows.reduce((s,r)=>s+r._net,0),overallMtd=baseRows.reduce((s,r)=>s+r._net,0),todaySales=rows.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+r._net,0);
  const invoices=new Set(rows.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
  $('today').textContent=rupiah(todaySales);$('trx').textContent=number(invoices.size);$('avg').textContent=rupiah(invoices.size?mtd/invoices.size:0);const uptQty=rows.reduce((s,r)=>s+(r._uptQty??r._qty),0);$('upt').textContent=(invoices.size?uptQty/invoices.size:0).toFixed(2);
- const monthlyTarget=970000000;
  const targetPct=mtd/monthlyTarget*100;
  const targetRemaining=Math.max(0,monthlyTarget-mtd);
  $('mtdSales').textContent=rupiah(mtd);
