@@ -4,6 +4,7 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EIGER Pahlawan Sidoarjo | Sales Report</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
 :root{--bg:#f3f5f4;--card:#fff;--ink:#17211c;--muted:#68756e;--line:#e3e9e5;--green:#176b45;--green2:#e8f3ed}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Arial, sans-serif}
@@ -74,6 +75,19 @@ td.num,th.num{white-space:nowrap}
 @media(max-width:760px){main{margin:16px auto}.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.kpis>.card{min-height:124px}.card{padding:14px}.grid2{gap:12px}}
 @media(max-width:460px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.kpi-value{font-size:17px;letter-spacing:-.5px}.kpi-label{font-size:10px;min-height:28px}.kpi-note{font-size:10px}.card{padding:12px}.toolbar .field,.toolbar .field:first-child{width:100%;min-width:0}.toolbar button{width:100%}}
 
+
+/* Visual analytics */
+.analytics-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;margin:0 0 16px}
+.analytics-card{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:18px;min-width:0;box-shadow:0 5px 18px rgba(20,37,29,.045)}
+.analytics-card.wide{grid-column:1/-1}
+.analytics-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:14px}
+.analytics-heading h2{margin:0}
+.analytics-caption{font-size:11px;color:var(--muted);margin-top:4px}
+.chart-box{position:relative;height:290px;width:100%}
+.chart-box.compact{height:270px}
+.analytics-chip{font-size:10px;font-weight:700;color:var(--green);background:var(--green2);padding:5px 9px;border-radius:20px;white-space:nowrap}
+@media(max-width:760px){.analytics-grid{grid-template-columns:1fr}.analytics-card.wide{grid-column:auto}.analytics-card{padding:14px}.chart-box{height:250px}.chart-box.compact{height:240px}}
+
 </style>
 </head>
 <body class="nik-locked">
@@ -126,6 +140,22 @@ td.num,th.num{white-space:nowrap}
  <div class="card"><div class="kpi-label">Sales Estimasi Landing Akhir Bulan</div><div class="kpi-value" id="forecastSales">Rp 0</div><div class="kpi-note" id="forecastNote">Forecasting End of Month</div></div>
  <div class="card"><div class="kpi-label">Target Bulan Ini</div><div class="kpi-value" id="monthlyTarget">Rp 1.260.000.000</div><div class="target-track"><div class="target-fill" id="targetProgressBar"></div></div><div class="kpi-note" id="targetProgressText">0% tercapai · Sisa Rp 1.260.000.000</div></div>
 </section>
+
+<section class="analytics-grid" aria-label="Visualisasi performa penjualan">
+ <div class="analytics-card wide">
+  <div class="analytics-heading"><div><h2>Tren Sales Harian vs Target</h2><div class="analytics-caption">Perbandingan penjualan aktual dan target harian sesuai filter laporan.</div></div><span class="analytics-chip">DAILY PERFORMANCE</span></div>
+  <div class="chart-box"><canvas id="dailySalesChart" aria-label="Grafik sales harian dan target"></canvas></div>
+ </div>
+ <div class="analytics-card">
+  <div class="analytics-heading"><div><h2>Kontribusi Sales per Person</h2><div class="analytics-caption">Komposisi penjualan masing-masing anggota tim.</div></div><span class="analytics-chip">TEAM SALES</span></div>
+  <div class="chart-box compact"><canvas id="salesPersonChart" aria-label="Grafik kontribusi sales person"></canvas></div>
+ </div>
+ <div class="analytics-card">
+  <div class="analytics-heading"><div><h2>Komposisi Kategori Produk</h2><div class="analytics-caption">Distribusi sales berdasarkan Category Lv.3.</div></div><span class="analytics-chip">CATEGORY MIX</span></div>
+  <div class="chart-box compact"><canvas id="categoryMixChart" aria-label="Grafik komposisi kategori produk"></canvas></div>
+ </div>
+</section>
+
 <section class="card" id="salesDetail" hidden style="margin-bottom:14px">
  <div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h2 id="salesDetailTitle">Detail Sales Person</h2><button class="secondary" id="clearSalesFilter" type="button">Tampilkan Semua Sales</button></div>
  <p class="sub" id="salesDetailNote"></p><div class="kpis" id="salesPersonKpis" style="margin:12px 0"></div>
@@ -411,6 +441,30 @@ function renderCustomerDetail(rows,totalSales){
  $('customerDetail').innerHTML=filtered.map((x,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(x.name)+'</td><td class="num"><b>'+rupiah(x.value)+'</b></td><td class="num">'+number(x.transactionCount)+'</td><td class="num">'+number(x.qty)+'</td><td class="num">'+(x.repeat?'<b style="color:var(--green)">Repeat</b>':'1x')+'</td><td class="num">'+x.contribution.toFixed(2)+'%</td></tr>').join('')||'<tr><td colspan="7" class="empty">Tidak ada data konsumen</td></tr>';
 }
 let selectedSalesPerson='';
+
+const dashboardCharts={};
+function drawDashboardChart(id,config){
+ if(typeof Chart==='undefined')return;
+ const canvas=$(id);if(!canvas)return;
+ if(dashboardCharts[id]){dashboardCharts[id].data=config.data;dashboardCharts[id].options=config.options||{};dashboardCharts[id].update();}
+ else dashboardCharts[id]=new Chart(canvas,config);
+}
+function renderDashboardCharts(daily,rows,baseRows,month,yy,mm,lastDay,decemberDailyPct,decemberPctTotal,monthlyTarget){
+ const labels=Array.from({length:lastDay},(_,i)=>String(i+1).padStart(2,'0'));
+ const actual=labels.map((_,i)=>daily.get(yy+'-'+String(mm).padStart(2,'0')+'-'+String(i+1).padStart(2,'0'))||0);
+ const targets=labels.map((_,i)=>month==='2026-12'?monthlyTarget*decemberDailyPct[i]/decemberPctTotal:monthlyTarget/new Date(yy,mm,0).getDate());
+ drawDashboardChart('dailySalesChart',{type:'line',data:{labels,datasets:[
+  {label:'Sales Aktual',data:actual,borderColor:'#176b45',backgroundColor:'rgba(23,107,69,.13)',fill:true,tension:.32,borderWidth:2.5,pointRadius:2,pointHoverRadius:5},
+  {label:'Target Harian',data:targets,borderColor:'#d28a27',backgroundColor:'rgba(210,138,39,.08)',borderDash:[6,5],fill:false,tension:.25,borderWidth:2,pointRadius:1.5}
+ ]},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:18,font:{size:11}}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+rupiah(c.parsed.y)}}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:16,font:{size:10}}},y:{beginAtZero:true,grid:{color:'rgba(104,117,110,.12)'},ticks:{font:{size:10},callback:v=>v>=1e9?(v/1e9).toFixed(1)+' M':v>=1e6?(v/1e6).toFixed(0)+' jt':v}}}}});
+ const people=aggregate(baseRows,'Sales Person').slice(0,8);
+ drawDashboardChart('salesPersonChart',{type:'bar',data:{labels:people.map(x=>x[0]),datasets:[{label:'Sales',data:people.map(x=>x[1]),backgroundColor:['#176b45','#2f805a','#4c9670','#6aaa85','#86bc9a','#a2ceb0','#bedfca','#d8eadf'],borderRadius:7,maxBarThickness:26}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>rupiah(c.parsed.x)}}},scales:{x:{beginAtZero:true,grid:{color:'rgba(104,117,110,.12)'},ticks:{font:{size:10},callback:v=>v>=1e9?(v/1e9).toFixed(1)+' M':v>=1e6?(v/1e6).toFixed(0)+' jt':v}},y:{grid:{display:false},ticks:{font:{size:10}}}}}});
+ const cats=aggregate(rows,'Category Lv.3');
+ const top=cats.slice(0,5),rest=cats.slice(5).reduce((sum,x)=>sum+x[1],0);
+ const mix=top.concat(rest>0?[['Lainnya',rest]]:[]);
+ drawDashboardChart('categoryMixChart',{type:'doughnut',data:{labels:mix.map(x=>x[0]),datasets:[{data:mix.map(x=>x[1]),backgroundColor:['#176b45','#39835d','#68a17d','#91b99e','#b8d3bf','#dce9df'],borderColor:'#fff',borderWidth:3,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:12,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+rupiah(c.parsed)}}}}});
+}
+
 function render(){
  if(!sourceRows.length)return;
  const month=$('month').value;if(!month)return;
