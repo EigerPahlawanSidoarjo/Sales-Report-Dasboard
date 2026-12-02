@@ -100,7 +100,7 @@ body.nik-locked>header,body.nik-locked>main,body.nik-locked>#assessmentSection,b
  <div class="card"><div class="kpi-label">Total Transaksi</div><div class="kpi-value" id="trx">0</div><div class="kpi-note">Nomor invoice/order unik</div></div>
  <div class="card"><div class="kpi-label">Rata-rata per Transaksi</div><div class="kpi-value" id="avg">Rp 0</div><div class="kpi-note">Total sales ÷ transaksi</div></div>
  <div class="card"><div class="kpi-label">UPT (Unit per Transaction)</div><div class="kpi-value" id="upt">0.00</div><div class="kpi-note">Total Qty ÷ total transaksi</div></div>
- <div class="card"><div class="kpi-label">Sales Kumulatif MTD</div><div class="kpi-value" id="mtdSales">Rp 0</div><div class="kpi-note" id="mtdNote">Akumulasi sales bulan berjalan</div></div>
+ <div class="card"><div class="kpi-label">Sales Estimasi Landing Akhir Bulan</div><div class="kpi-value" id="forecastSales">Rp 0</div><div class="kpi-note" id="forecastNote">Forecasting End of Month</div></div>
  <div class="card"><div class="kpi-label">Target Bulan Ini</div><div class="kpi-value" id="monthlyTarget">Rp 1.260.000.000</div><div class="target-track"><div class="target-fill" id="targetProgressBar"></div></div><div class="kpi-note" id="targetProgressText">0% tercapai · Sisa Rp 1.260.000.000</div></div>
 </section>
 <section class="card" id="salesDetail" hidden style="margin-bottom:14px">
@@ -422,6 +422,8 @@ function render(){
  const targetToDate=month==='2026-12'
   ?monthlyTarget*decemberDailyPct.slice(0,periodCutoff).reduce((sum,pct)=>sum+pct,0)/decemberPctTotal
   :monthlyTarget*periodCutoff/new Date(yy,mm,0).getDate();
+ const remainingDailyTarget=Math.max(0,monthlyTarget-targetToDate);
+ const salesLandingForecast=salesToDate+remainingDailyTarget;
  let dailyHtml='',cumulativeTargetRunning=0;
  for(let day=1;day<=lastDay;day++){
   const k=yy+'-'+String(mm).padStart(2,'0')+'-'+String(day).padStart(2,'0'),v=daily.get(k)||0;
@@ -444,8 +446,8 @@ function render(){
  $('trx').textContent=number(invoices.size);$('avg').textContent=rupiah(invoices.size?mtd/invoices.size:0);const uptQty=rows.reduce((s,r)=>s+(r._uptQty??r._qty),0);$('upt').textContent=(invoices.size?uptQty/invoices.size:0).toFixed(2);
  const targetPct=mtd/monthlyTarget*100;
  const targetRemaining=Math.max(0,monthlyTarget-mtd);
- $('mtdSales').textContent=rupiah(mtd);
- $('mtdNote').textContent='Akumulasi '+new Date(yy,mm-1,1).toLocaleDateString('id-ID',{month:'long',year:'numeric'});
+ $('forecastSales').textContent=rupiah(salesLandingForecast);
+ $('forecastNote').textContent=rupiah(salesToDate)+' sales aktual s.d. tgl '+periodCutoff+' + '+rupiah(remainingDailyTarget)+' target harian tersisa';
  $('monthlyTarget').textContent=rupiah(monthlyTarget);
  $('targetProgressBar').style.width=Math.min(100,Math.max(0,targetPct))+'%';
  $('targetProgressText').textContent=targetPct.toFixed(1)+'% tercapai · '+(mtd>=monthlyTarget?'Target terlampaui '+rupiah(mtd-monthlyTarget):'Sisa '+rupiah(targetRemaining));
