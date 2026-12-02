@@ -787,11 +787,18 @@ async function loadAssessmentCompletionNames(){
  assessmentCompletedNames=new Set((data||[]).map(r=>String(r.name||'').trim()).filter(Boolean).map(norm));
 }
 async function renderAssessmentNames(){
- const names=[...new Set(sourceRows.map(r=>clean(r['Sales Person'])).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id'));
+ const uniqueNames=new Map();
+ sourceRows.forEach(r=>{
+  const name=clean(r['Sales Person']);
+  const key=norm(name);
+  if(name&&!uniqueNames.has(key))uniqueNames.set(key,name);
+ });
+ const names=[...uniqueNames.values()].sort((a,b)=>a.localeCompare(b,'id'));
  try{await loadAssessmentCompletionNames()}catch(e){setAssessmentSyncStatus('Status pengisian belum dapat dimuat: '+e.message,true)}
- const select=$('assessmentName'),previous=select.value;
+ const select=$('assessmentName'),previous=select.value,previousKey=norm(previous);
  select.innerHTML='<option value="">Pilih nama Sales Person</option>'+names.map(n=>'<option value="'+esc(n)+'">'+(assessmentCompletedNames.has(norm(n))?'✓ SUDAH MENGISI · ':'')+esc(n)+'</option>').join('');
- if(names.includes(previous))select.value=previous;
+ const matched=names.find(n=>norm(n)===previousKey);
+ if(matched)select.value=matched;
 }
 function renderAssessmentSalesSummary(){
  const name=$('assessmentName').value,host=$('assessmentSalesPreview');
