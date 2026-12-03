@@ -141,6 +141,29 @@ td{border-bottom-color:#e8eef6}
  .header-copy p{font-size:12px}
 }
 
+
+.report-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px;padding:8px;background:#e8f1fb;border:1px solid #d5e5f5;border-radius:14px}
+.report-tab{padding:11px 18px;border-radius:10px;background:transparent;color:#315779;box-shadow:none}
+.report-tab:hover{transform:none;background:#dceafa}
+.report-tab.active{background:linear-gradient(120deg,#062b55,#0756a6);color:#fff;box-shadow:0 4px 12px #0756a633}
+.report-tab-panel[hidden]{display:none!important}
+.report-tab-panel{min-width:0}
+.tab-intro{padding:20px;margin-bottom:14px;border-radius:16px;background:linear-gradient(120deg,#f4f9ff,#e7f2fd);border:1px solid #d7e7f7}
+.tab-intro h2{font-size:21px;margin:10px 0 5px;color:#073d75}
+.tab-intro p{margin:0;color:#65758b;font-size:12px}
+.insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:12px 0 16px}
+.insight-card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0}
+.insight-card h3{font-size:13px;margin:0 0 8px}
+.insight-card p{font-size:12px;margin:6px 0;color:var(--muted)}
+.insight-value{font-size:clamp(18px,2vw,25px);font-weight:800;color:#0756a6;overflow-wrap:anywhere}
+.priority-list{display:grid;gap:10px}
+.priority-item{padding:15px;border:1px solid var(--line);border-left:4px solid #1682c8;border-radius:12px;background:#fff}
+.priority-item h3{font-size:13px;margin:0 0 6px}
+.priority-item p,.priority-item li{font-size:12px;color:#52657b}
+.priority-item ul{margin:7px 0;padding-left:18px}
+.status-pill{display:inline-block;font-size:10px;font-weight:800;padding:4px 8px;border-radius:20px;background:#e7f1fc;color:#0756a6;margin-bottom:7px}
+.status-pill.warn{background:#fff1df;color:#9a5700}.status-pill.good{background:#e8f6ee;color:#187044}
+@media(max-width:760px){.insight-grid{grid-template-columns:1fr}.report-tab{flex:1;padding:10px 8px;font-size:12px}.tab-intro{padding:15px}.tab-intro h2{font-size:18px}}
 </style>
 </head>
 <body class="nik-locked">
@@ -189,6 +212,12 @@ td{border-bottom-color:#e8eef6}
  <div class="field"><label>UPLOAD EXCEL (OPSIONAL)</label><input id="file" type="file" accept=".xlsx,.xls,.csv"></div>
  <div class="status" id="fileInfo">Menghubungkan ke Google Spreadsheet...</div>
 </section>
+<nav class="report-tabs" aria-label="Menu laporan">
+ <button type="button" class="report-tab active" data-tab="dashboard">Dashboard</button>
+ <button type="button" class="report-tab" data-tab="strategic">Strategic</button>
+ <button type="button" class="report-tab" data-tab="problems">Problem Identifikasi</button>
+</nav>
+<div id="dashboardTab" class="report-tab-panel active">
 <section class="kpis">
  <div class="card"><div class="kpi-label">Sales Hari Ini</div><div class="kpi-value" id="today">Rp 0</div><div class="kpi-note" id="todayNote">Tanggal berjalan</div></div>
  <div class="card"><div class="kpi-label">Sales Kumulatif 1–Hari Berjalan</div><div class="kpi-value" id="salesToDate">Rp 0</div><div class="kpi-note" id="salesToDateNote">Akumulasi sales dari tanggal 1</div></div>
@@ -245,6 +274,16 @@ td{border-bottom-color:#e8eef6}
  <div class="customer-tools"><input id="customerSearch" type="search" placeholder="Cari nama konsumen..."><span class="customer-summary" id="customerSummary">0 konsumen</span></div>
  <div class="table-wrap"><table><thead><tr><th>#</th><th>Nama Konsumen</th><th class="num">Value Sales</th><th class="num">Transaksi</th><th class="num">Qty</th><th class="num">Frekuensi</th><th class="num">Kontribusi Sales</th></tr></thead><tbody id="customerDetail"></tbody></table></div>
  <p class="kpi-note" style="margin-top:10px">Kontribusi = sales konsumen ÷ total sales pada filter.</p>
+</section>
+
+</div>
+<section id="strategicTab" class="report-tab-panel" hidden>
+ <div class="tab-intro"><span class="analytics-chip">STRATEGIC REVIEW</span><h2>Strategic · Arah Pencapaian & Rencana Aksi</h2><p>Analisis otomatis dari sales aktual, target, transaksi, ATV, UPT, dan kontribusi tim sesuai filter laporan.</p></div>
+ <div id="strategicContent"></div>
+</section>
+<section id="problemsTab" class="report-tab-panel" hidden>
+ <div class="tab-intro"><span class="analytics-chip">PERFORMANCE DIAGNOSTIC</span><h2>Problem Identifikasi · Berdasarkan Hasil Pencapaian</h2><p>Menampilkan kesenjangan yang terlihat dari data. Penyebab operasional tetap perlu dikonfirmasi melalui observasi dan coaching.</p></div>
+ <div id="problemContent"></div>
 </section>
 </main>
 
@@ -538,6 +577,45 @@ function renderDashboardCharts(daily,rows,baseRows,month,yy,mm,lastDay,decemberD
  drawDashboardChart('categoryMixChart',{type:'doughnut',data:{labels:mix.map(x=>x[0]),datasets:[{data:mix.map(x=>x[1]),backgroundColor:['#0756a6','#1672bd','#2589d1','#43a0df','#80c4eb','#c5e5f7'],borderColor:'#fff',borderWidth:3,hoverOffset:7}]},options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{usePointStyle:true,boxWidth:8,padding:12,font:{size:10}}},tooltip:{callbacks:{label:c=>c.label+': '+rupiah(c.parsed)}}}}});
 }
 
+
+function renderStrategicAndProblems(){
+ const rows=visibleRows||[],month=$('month').value;
+ if(!month)return;
+ const [yy,mm]=month.split('-').map(Number),now=new Date(),monthKey=now.getFullYear()+'-'+String(now.getMonth()+1).padStart(2,'0');
+ const daysInMonth=new Date(yy,mm,0).getDate(),cutoff=month===monthKey?now.getDate():(month<monthKey?daysInMonth:0);
+ const monthlyTarget=1260000000;
+ const sales=rows.reduce((a,r)=>a+(r._net||0),0),qty=rows.reduce((a,r)=>a+(r._qty||0),0);
+ const invoices=new Set(rows.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean)),trx=invoices.size;
+ const atv=trx?sales/trx:0,upt=trx?qty/trx:0,achievement=sales/monthlyTarget*100;
+ const paceTarget=monthlyTarget*cutoff/daysInMonth,gap=paceTarget-sales;
+ const requiredPerDay=cutoff<daysInMonth?Math.max(0,monthlyTarget-sales)/(daysInMonth-cutoff):0;
+ const remaining=Math.max(0,monthlyTarget-sales);
+ const forecast=cutoff? sales/cutoff*daysInMonth:0;
+ const peopleMap=new Map();rows.forEach(r=>{const n=clean(r['Sales Person'])||'(Tidak diisi)';const x=peopleMap.get(n)||{name:n,sales:0,trx:new Set(),qty:0};x.sales+=r._net||0;x.qty+=r._qty||0;const inv=clean(r['Invoice No']||r['Order No']);if(inv)x.trx.add(inv);peopleMap.set(n,x)});
+ const team=[...peopleMap.values()].sort((a,b)=>b.sales-a.sales),averageSales=team.length?sales/team.length:0;
+ const cats=new Map();rows.forEach(r=>{const n=clean(r['Category Lv.3'])||'(Tidak diisi)';cats.set(n,(cats.get(n)||0)+(r._net||0))});
+ const topCats=[...cats.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const money=v=>'Rp '+Math.round(v).toLocaleString('id-ID');
+ const pct=v=>(v||0).toFixed(1)+'%';
+ const gapText=gap>0?'Di bawah pace target kumulatif sebesar '+money(gap):'Di atas pace target kumulatif sebesar '+money(Math.abs(gap));
+ const strategic=[
+  {title:'Pulihkan gap pencapaian',priority:gap>0?'Prioritas utama':'Jaga konsistensi',detail:gap>0?gapText+'. Sisa target bulan ini '+money(remaining)+'.':'Pencapaian saat ini sudah memenuhi atau melampaui pace target.',actions:['Buat target sales harian berdasarkan sisa target ÷ sisa hari.','Lakukan briefing singkat dengan pembagian target per sales person.','Review pencapaian aktual pada pertengahan dan akhir shift.'],kpi:'Sales harian minimum '+money(requiredPerDay)},
+  {title:'Tingkatkan produktivitas transaksi',priority:trx===0?'Data perlu dilengkapi':(atv>0?'Optimasi ATV':'Perlu perhatian'),detail:'Saat ini tercatat '+trx.toLocaleString('id-ID')+' transaksi dengan ATV '+money(atv)+'.',actions:['Latih penggalian kebutuhan pelanggan sebelum menawarkan produk.','Tawarkan pelengkap yang relevan dan bernilai guna.','Evaluasi nilai keranjang dan transaksi setiap hari.'],kpi:'Pantau jumlah transaksi dan ATV'},
+  {title:'Perkuat kedalaman penjualan',priority:upt<2?'Fokus UPT':'Pertahankan UPT',detail:'UPT saat ini '+upt.toFixed(2)+' dari '+qty.toLocaleString('id-ID')+' unit terjual.',actions:['Gunakan product pairing berdasarkan fungsi dan aktivitas pelanggan.','Pastikan sales person menjelaskan manfaat produk pelengkap.','Pantau UPT tanpa mendorong penawaran yang tidak relevan.'],kpi:'UPT aktual '+upt.toFixed(2)},
+  {title:'Arahkan fokus kategori & tim',priority:'Optimasi kontribusi',detail:'Kategori teratas: '+(topCats.length?topCats.map(x=>x[0]).join(', '):'belum tersedia')+'.',actions:['Pertahankan ketersediaan dan visibilitas kategori dengan kontribusi tinggi.','Tinjau kategori dengan penjualan rendah bersama tim; cek display, stok, dan product knowledge.','Gunakan sales person dengan hasil kuat untuk berbagi praktik kerja.'],kpi:'Review kontribusi kategori dan sales person'}
+ ];
+ $('strategicContent').innerHTML='<div class="insight-grid"><div class="insight-card"><h3>Pencapaian Sales</h3><div class="insight-value">'+pct(achievement)+'</div><p>'+money(sales)+' dari target '+money(monthlyTarget)+'</p></div><div class="insight-card"><h3>Gap terhadap Pace Target</h3><div class="insight-value">'+(gap>0?'-':' +').replace(' ','')+money(Math.abs(gap))+'</div><p>'+gapText+'</p></div><div class="insight-card"><h3>Estimasi Landing</h3><div class="insight-value">'+money(forecast)+'</div><p>Proyeksi sederhana berdasarkan rata-rata sales per hari yang sudah berjalan.</p></div><div class="insight-card"><h3>Target Sales Harian Berikutnya</h3><div class="insight-value">'+money(requiredPerDay)+'</div><p>Sisa target dibagi sisa hari dalam bulan.</p></div><div class="insight-card"><h3>ATV / UPT</h3><div class="insight-value">'+money(atv)+'</div><p>UPT '+upt.toFixed(2)+' · '+trx+' transaksi</p></div><div class="insight-card"><h3>Sales Person Aktif</h3><div class="insight-value">'+team.length+'</div><p>Rata-rata sales per sales person: '+money(averageSales)+'</p></div></div><h2>Strategic Action Plan</h2><div class="priority-list">'+strategic.map((x,i)=>'<article class="priority-item"><span class="status-pill '+(i===0&&gap>0?'warn':'')+'">'+x.priority+'</span><h3>'+x.title+'</h3><p>'+x.detail+'</p><ul>'+x.actions.map(a=>'<li>'+a+'</li>').join('')+'</ul><b style="font-size:11px;color:#0756a6">KPI: '+x.kpi+'</b></article>').join('')+'</div><div class="card" style="margin-top:14px"><h2>Fokus kontribusi tim</h2><div class="table-wrap"><table><thead><tr><th>Sales Person</th><th class="num">Sales</th><th class="num">Kontribusi</th><th class="num">Transaksi</th><th class="num">UPT</th><th>Catatan</th></tr></thead><tbody>'+team.map(x=>'<tr><td><b>'+esc(x.name)+'</b></td><td class="num">'+money(x.sales)+'</td><td class="num">'+pct(sales?x.sales/sales*100:0)+'</td><td class="num">'+x.trx.size+'</td><td class="num">'+(x.trx.size?x.qty/x.trx.size:0).toFixed(2)+'</td><td>'+(x.sales>=averageSales?'Di atas rata-rata tim':'Perlu review kebutuhan coaching')+'</td></tr>').join('')+'</tbody></table></div></div>';
+ const issues=[];
+ if(gap>0)issues.push({level:'warn',title:'Sales belum mengikuti pace target',evidence:gapText+'.',cause:'Data menunjukkan kesenjangan pencapaian, tetapi belum membuktikan penyebabnya.',action:'Breakdown target sisa bulan per hari dan per sales person; review progres setiap shift.'});
+ if(trx===0)issues.push({level:'warn',title:'Belum ada transaksi pada filter ini',evidence:'Jumlah invoice/order unik adalah 0.',cause:'Periksa filter bulan, status bill, sumber spreadsheet, dan kelengkapan nomor invoice.',action:'Sinkronkan data dan validasi filter sebelum menarik kesimpulan performa.'});
+ else if(atv>0&&atv<monthlyTarget/Math.max(1,Math.ceil(monthlyTarget/atv)))issues.push({level:'',title:'ATV perlu ditingkatkan',evidence:'ATV tercatat '+money(atv)+' dari '+trx+' transaksi.',cause:'Belum dapat dipastikan apakah dipengaruhi jenis kebutuhan pelanggan, komposisi produk, atau pola penawaran.',action:'Audit 5–10 transaksi bernilai rendah dan identifikasi peluang produk pelengkap yang relevan.'});
+ if(upt>0&&upt<2)issues.push({level:'warn',title:'UPT masih di bawah 2 unit per transaksi',evidence:'UPT aktual '+upt.toFixed(2)+'.',cause:'Kemungkinan terkait transaksi satu item atau kurangnya kebutuhan produk pelengkap; perlu verifikasi.',action:'Latih product pairing, cross-selling berbasis kebutuhan, dan pantau UPT per sales person.'});
+ if(team.length>1&&team[0].sales>averageSales*1.8)issues.push({level:'',title:'Kontribusi penjualan tim belum merata',evidence:'Sales tertinggi '+team[0].name+' mencatat '+pct(sales?team[0].sales/sales*100:0)+' dari total sales.',cause:'Distribusi traffic, jadwal, pengalaman, dan pembagian pelanggan belum tercermin dalam data ini.',action:'Bandingkan shift dan kesempatan melayani; lakukan sharing praktik penjualan dan coaching terarah.'});
+ if(!issues.length)issues.push({level:'good',title:'Tidak ada gap kritis yang terdeteksi dari metrik utama',evidence:'Sales berada pada atau di atas pace target, serta metrik transaksi tersedia.',cause:'Tetap lakukan validasi melalui observasi toko dan kualitas layanan.',action:'Pertahankan ritme harian dan pantau konsistensi seluruh KPI.'});
+ const issueHtml=issues.map((x,i)=>'<article class="priority-item"><span class="status-pill '+(x.level==='warn'?'warn':x.level==='good'?'good':'')+'">'+(x.level==='warn'?'Perlu perhatian':x.level==='good'?'Terkendali':'Perlu ditinjau')+'</span><h3>'+ (i+1)+'. '+x.title+'</h3><p><b>Data pendukung:</b> '+x.evidence+'</p><p><b>Interpretasi:</b> '+x.cause+'</p><p><b>Tindakan:</b> '+x.action+'</p></article>').join('');
+ $('problemContent').innerHTML='<div class="insight-grid"><div class="insight-card"><h3>Masalah teridentifikasi</h3><div class="insight-value">'+issues.length+'</div><p>Butir evaluasi dari metrik terpilih</p></div><div class="insight-card"><h3>Sales aktual</h3><div class="insight-value">'+money(sales)+'</div><p>'+pct(achievement)+' dari target bulanan</p></div><div class="insight-card"><h3>Gap pace</h3><div class="insight-value">'+money(Math.abs(gap))+'</div><p>'+(gap>0?'Di bawah':'Di atas')+' target kumulatif</p></div></div><div class="priority-list">'+issueHtml+'</div><div class="card" style="margin-top:14px"><h2>Checklist validasi Store Leader</h2><ul style="font-size:12px;line-height:1.9;padding-left:20px"><li>Periksa ketersediaan stok dan ukuran pada kategori yang dibutuhkan pelanggan.</li><li>Observasi greeting, probing, product knowledge, dan closing.</li><li>Bandingkan performa berdasarkan jam/shift agar traffic tidak disalahartikan sebagai kemampuan individu.</li><li>Konfirmasi temuan melalui coaching singkat sebelum menetapkan akar masalah.</li><li>Tetapkan PIC, tenggat, dan hasil review pada evaluasi berikutnya.</li></ul></div>';
+}
+
 function render(){
  if(!sourceRows.length)return;
  const month=$('month').value;if(!month)return;
@@ -623,12 +701,21 @@ function render(){
  renderBars('cat3',aggregate(rows,'Category Lv.3'));renderBars('cat4',aggregate(rows,'Category Lv.4'));
  renderRepeatCustomers(rows);
  renderCustomerDetail(rows,mtd);
+ renderStrategicAndProblems();
  const detail=new Map();rows.forEach(r=>{
   const a=clean(r['Category Lv.3'])||'(Tidak diisi)',b=clean(r['Category Lv.4'])||'(Tidak diisi)',k=a+'|||'+b;
   const x=detail.get(k)||{a,b,qty:0,sales:0};x.qty+=r._qty;x.sales+=r._net;detail.set(k,x);
  });
  $('categoryDetail').innerHTML=[...detail.values()].sort((a,b)=>b.sales-a.sales).map(x=>'<tr><td>'+esc(x.a)+'</td><td>'+esc(x.b)+'</td><td class="num">'+number(x.qty)+'</td><td class="num"><b>'+rupiah(x.sales)+'</b></td><td class="num">'+(mtd?(x.sales/mtd*100).toFixed(1):'0.0')+'%</td></tr>').join('')||'<tr><td colspan="5" class="empty">Tidak ada data</td></tr>';
 }
+
+document.querySelectorAll('.report-tab').forEach(btn=>btn.addEventListener('click',()=>{
+ const tab=btn.dataset.tab;
+ document.querySelectorAll('.report-tab').forEach(x=>x.classList.toggle('active',x===btn));
+ document.querySelectorAll('.report-tab-panel').forEach(x=>{const active=x.id===(tab==='dashboard'?'dashboardTab':tab==='strategic'?'strategicTab':'problemsTab');x.hidden=!active;x.classList.toggle('active',active)});
+ if(tab!=='dashboard')renderStrategicAndProblems();
+}));
+
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
  try{
