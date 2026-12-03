@@ -218,7 +218,8 @@ td{border-bottom-color:#e8eef6}
 </section>
 <nav class="report-tabs" aria-label="Menu laporan">
  <button type="button" class="report-tab active" data-tab="dashboard">Dashboard</button>
- <button type="button" class="report-tab" data-tab="strategic">Strategic</button>
+ <button type="button" class="report-tab" data-tab="strategic">Strategic Internal</button>
+ <button type="button" class="report-tab" data-tab="external">Strategic External</button>
  <button type="button" class="report-tab" data-tab="problems">Problem Identifikasi</button>
 </nav>
 <div id="dashboardTab" class="report-tab-panel active">
@@ -284,6 +285,10 @@ td{border-bottom-color:#e8eef6}
 <section id="strategicTab" class="report-tab-panel" hidden>
  <div class="tab-intro"><span class="analytics-chip">STRATEGIC REVIEW</span><h2>Strategic · Arah Pencapaian & Rencana Aksi</h2><p>Analisis otomatis dari sales aktual, target, transaksi, ATV, UPT, dan kontribusi tim sesuai filter laporan.</p></div>
  <div id="strategicContent"></div>
+</section>
+<section id="externalTab" class="report-tab-panel" hidden>
+ <div class="tab-intro"><span class="analytics-chip">RETAIL MARKET INTELLIGENCE</span><h2>Strategic External · Peluang Pasar Retail</h2><p>Analisis faktor di luar kendali toko yang dapat memengaruhi traffic, conversion, transaksi, basket size, dan sales. Gunakan sebagai kerangka observasi lapangan, bukan klaim data pasar real-time.</p></div>
+ <div id="externalStrategicContent"></div>
 </section>
 <section id="problemsTab" class="report-tab-panel" hidden>
  <div class="tab-intro"><span class="analytics-chip">PERFORMANCE DIAGNOSTIC</span><h2>Problem Identifikasi · Berdasarkan Hasil Pencapaian</h2><p>Menampilkan kesenjangan yang terlihat dari data. Penyebab operasional tetap perlu dikonfirmasi melalui observasi dan coaching.</p></div>
@@ -637,6 +642,43 @@ function renderStrategicAndProblems(){
  $('problemContent').innerHTML='<div class="tab-intro"><b>Ruang lingkup:</b> '+scope+'. Identifikasi berikut merupakan sinyal berbasis data, bukan penetapan akar masalah tanpa observasi lapangan.</div><div class="insight-grid"><div class="insight-card"><h3>Temuan evaluasi</h3><div class="insight-value">'+issues.length+'</div><p>Butir yang perlu ditindaklanjuti</p></div><div class="insight-card"><h3>Sales aktual</h3><div class="insight-value">'+money(sales)+'</div><p>'+pct(achievement)+' terhadap target referensi toko</p></div><div class="insight-card"><h3>Basket size</h3><div class="insight-value">'+fmt(upt)+' UPT</div><p>ATV '+money(atv)+'</p></div></div><div class="priority-list">'+issues.map((x,i)=>'<article class="priority-item"><span class="status-pill '+(x.level==='warn'?'warn':x.level==='good'?'good':'')+'">'+(x.level==='warn'?'Prioritas pemeriksaan':x.level==='good'?'Terkendali':'Perlu validasi')+'</span><h3>'+ (i+1)+'. '+x.title+'</h3><p><b>Bukti dari data:</b> '+x.evidence+'</p><p><b>Analisis:</b> '+x.meaning+'</p><p><b>Rekomendasi:</b> '+x.action+'</p></article>').join('')+'</div>'+
  '<div class="section-heading"><h2>Checklist diagnosis di toko</h2><p>Gunakan untuk mencari akar masalah sebelum menentukan PIC dan target perbaikan.</p></div><div class="priority-item"><ol><li><b>Traffic & kesempatan:</b> cek jumlah pengunjung/traffic per shift, pembagian pelayanan, dan jam ramai.</li><li><b>Conversion:</b> catat pengunjung yang dilayani dan transaksi jadi; conversion rate belum bisa dihitung dari dataset sales saja.</li><li><b>Basket:</b> audit 10 struk, cek item tunggal, ATV, UPT, serta peluang pelengkap yang relevan.</li><li><b>Produk:</b> cek stok, size run, warna, display, kategori, dan produk substitusi ketika barang tidak tersedia.</li><li><b>People:</b> observasi greeting, probing, product knowledge, demo, objection handling, dan closing.</li><li><b>Follow-up:</b> catat pelanggan yang meminta waktu/cek stok dan tindak lanjuti dengan izin pelanggan.</li></ol></div>';
 }
+function renderExternalStrategic(){
+ const rows=visibleRows||[],month=$('month').value,selected=$('salesPersonFilter').value;
+ if(!month)return;
+ const money=v=>'Rp '+Math.round(v||0).toLocaleString('id-ID');
+ const pct=v=>(v||0).toFixed(1)+'%';
+ const sales=rows.reduce((a,r)=>a+(r._net||0),0),qty=rows.reduce((a,r)=>a+(r._qty||0),0);
+ const invoices=new Map(),customers=new Map(),categories=new Map();
+ rows.forEach(r=>{
+  const id=clean(r['Invoice No']||r['Order No']);
+  if(id)invoices.set(id,(invoices.get(id)||0)+(r._net||0));
+  const customer=clean(r['Customer Name']||r['Customer']);
+  if(customer){const c=customers.get(customer)||{trx:new Set(),sales:0};if(id)c.trx.add(id);c.sales+=r._net||0;customers.set(customer,c)}
+  const cat=clean(r['Category Lv.3'])||'Tidak terklasifikasi';
+  categories.set(cat,(categories.get(cat)||0)+(r._net||0));
+ });
+ const trx=invoices.size,atv=trx?sales/trx:0,upt=trx?qty/trx:0;
+ const repeat=[...customers.values()].filter(c=>c.trx.size>1),repeatShare=customers.size?repeat.length/customers.size*100:0;
+ const top=[...categories.entries()].sort((a,b)=>b[1]-a[1]).slice(0,3);
+ const scope=selected?'Filter: '+esc(selected):'Cakupan: seluruh tim toko';
+ const factors=[
+  {tag:'CUSTOMER & DEMAND',title:'Perubahan kebutuhan dan perilaku konsumen',impact:'Kebutuhan pelanggan dapat berubah mengikuti aktivitas, tren outdoor, perjalanan, sekolah/kerja, dan preferensi gaya hidup.',signal:'Pantau pertanyaan pelanggan, produk yang dicoba tetapi tidak dibeli, kategori yang paling dicari, serta alasan batal transaksi.',actions:['Catat 3 kebutuhan pelanggan yang paling sering muncul setiap shift.','Kelompokkan kebutuhan: daily use, travel, hiking, riding, dan aktivitas outdoor.','Sesuaikan rekomendasi produk dengan kebutuhan dan anggaran; jangan mengasumsikan semua pengunjung memiliki kebutuhan yang sama.'],kpi:'Conversion, transaksi, kategori terjual, lost-sales reason'},
+  {tag:'COMPETITION',title:'Persaingan retail dan substitusi produk',impact:'Pelanggan dapat membandingkan harga, desain, fungsi, layanan, promo, dan kemudahan pembelian dengan toko lain maupun marketplace.',signal:'Bandingkan secara berkala produk sejenis, rentang harga yang terlihat publik, promo resmi kompetitor, ketersediaan ukuran/warna, dan pengalaman layanan.',actions:['Lakukan mystery shopping etis pada 3 kompetitor relevan di area Sidoarjo dan marketplace.','Buat matriks perbandingan berdasarkan fungsi, kualitas, layanan, garansi resmi, dan harga yang terverifikasi.','Tonjolkan nilai produk dan pengalaman konsultasi, bukan perang diskon tanpa perhitungan margin.'],kpi:'Conversion, ATV, alasan kalah penjualan, margin sesuai data internal'},
+  {tag:'PURCHASING POWER',title:'Daya beli dan sensitivitas harga',impact:'Kondisi ekonomi rumah tangga dan prioritas pengeluaran dapat memengaruhi budget, waktu pembelian, dan pilihan produk.',signal:'Amati perpindahan pilihan ke entry price, permintaan cicilan/promo, penundaan pembelian, serta komposisi transaksi bernilai rendah dan tinggi.',actions:['Siapkan rekomendasi good-better-best sesuai budget yang disebut pelanggan.','Jelaskan fungsi utama dan manfaat pemakaian agar perbandingan harga berbasis value.','Gunakan promo yang sedang berlaku dan pastikan syaratnya jelas; jangan menjanjikan diskon di luar ketentuan.'],kpi:'ATV, conversion, mix rentang harga, transaksi'},
+  {tag:'SEASONALITY & MOMENTUM',title:'Musim, cuaca, kalender, dan momentum belanja',impact:'Musim hujan/kemarau, libur sekolah, tanggal gajian, hari raya, akhir pekan, dan agenda komunitas dapat mengubah traffic serta jenis kebutuhan.',signal:'Cocokkan tren transaksi harian dan kategori dengan kalender lokal, cuaca, hari libur, serta periode promo yang benar-benar berlangsung.',actions:['Buat kalender peluang bulanan: payday, weekend, libur sekolah, hari raya, dan agenda outdoor lokal.','Siapkan display tematik dan rekomendasi produk sesuai kebutuhan musim, berdasarkan stok aktual.','Bandingkan performa periode momentum dengan hari biasa agar dampak event tidak hanya diasumsikan.'],kpi:'Traffic, sales harian, transaksi, kategori, ATV'},
+  {tag:'LOCATION & FOOTFALL',title:'Traffic area dan daya tarik lokasi toko',impact:'Arus pengunjung sekitar, akses, parkir, visibilitas toko, dan aktivitas di sekitar GOR dapat memengaruhi peluang kunjungan.',signal:'Ukur jumlah pengunjung masuk, sumber mengetahui toko, jam ramai, pengunjung yang hanya melihat, dan transaksi yang terjadi.',actions:['Catat traffic per jam dan rasio transaksi terhadap pengunjung (conversion) secara konsisten.','Perkuat signage, tampilan window, dan informasi promo yang terbaca dari luar toko.','Aktifkan komunikasi lokal dan komunitas dengan ajakan datang serta cek stok langsung.'],kpi:'Footfall, conversion, transaksi per jam, sales per traffic'},
+  {tag:'DIGITAL & COMMUNITY',title:'Penemuan produk melalui digital dan komunitas',impact:'Konten sosial, ulasan, chat, komunitas, dan rekomendasi pelanggan dapat mendorong kunjungan serta pembelian ulang.',signal:'Lacak sumber kunjungan, chat yang berujung transaksi, pertanyaan stok dari media sosial, dan kontribusi pelanggan berulang.',actions:['Publikasikan konten produk yang menjawab kebutuhan nyata: fungsi, ukuran, cara pakai, dan perbandingan.','Gunakan CTA yang terukur: chat untuk cek stok atau kunjungi Eiger Pahlawan Sidoarjo dekat GOR.','Bangun follow-up dan komunitas dengan persetujuan pelanggan; catat sumber lead sampai transaksi.'],kpi:'Leads, kunjungan dari digital, repeat customer, transaksi'}
+ ];
+ const cards=factors.map((f,i)=>'<article class="priority-item"><span class="status-pill">'+f.tag+'</span><h3>'+String(i+1).padStart(2,'0')+'. '+f.title+'</h3><p><b>Pengaruh ke retail:</b> '+f.impact+'</p><p><b>Indikator yang perlu diamati:</b> '+f.signal+'</p><p><b>Strategi tindakan:</b></p><ol>'+f.actions.map(a=>'<li>'+a+'</li>').join('')+'</ol><b class="action-kpi">KPI: '+f.kpi+'</b></article>').join('');
+ const categoryRows=top.map(x=>'<tr><td>'+esc(x[0])+'</td><td class="num">'+money(x[1])+'</td><td class="num">'+pct(sales?x[1]/sales*100:0)+'</td></tr>').join('')||'<tr><td colspan="3" class="empty">Belum ada data kategori.</td></tr>';
+ $('externalStrategicContent').innerHTML='<div class="tab-intro"><b>'+scope+'</b> · Periode '+esc(month)+'. Data KPI di bawah berasal dari transaksi terfilter; faktor eksternal merupakan kerangka analisis yang perlu divalidasi di lapangan.</div>'+
+ '<div class="insight-grid"><div class="insight-card"><h3>Sales pada Filter</h3><div class="insight-value">'+money(sales)+'</div><p>Baseline evaluasi pasar</p></div><div class="insight-card"><h3>Transaksi</h3><div class="insight-value">'+trx.toLocaleString('id-ID')+'</div><p>Invoice/order unik</p></div><div class="insight-card"><h3>ATV</h3><div class="insight-value">'+money(atv)+'</div><p>Nilai rata-rata per transaksi</p></div><div class="insight-card"><h3>UPT</h3><div class="insight-value">'+upt.toFixed(2)+'</div><p>Unit rata-rata per transaksi</p></div><div class="insight-card"><h3>Customer Repeat</h3><div class="insight-value">'+pct(repeatShare)+'</div><p>'+repeat.length+' dari '+customers.size+' customer teridentifikasi bertransaksi lebih dari sekali pada periode/filter ini</p></div></div>'+
+ '<div class="section-heading"><h2>External Retail Factors · PEST + Competition</h2><p>Enam faktor eksternal yang perlu dipantau untuk meningkatkan traffic, conversion, sales, transaksi, dan basket size.</p></div><div class="priority-list">'+cards+'</div>'+
+ '<div class="section-heading"><h2>Market Response dari Data Toko</h2><p>Gunakan data penjualan sebagai sinyal awal, lalu validasi dengan observasi konsumen dan kondisi pasar.</p></div><div class="grid2"><div class="card"><h3 style="margin-top:0">Kategori dengan Sales Tertinggi</h3><div class="table-wrap"><table><thead><tr><th>Category Lv.3</th><th class="num">Sales</th><th class="num">Kontribusi</th></tr></thead><tbody>'+categoryRows+'</tbody></table></div><p class="kpi-note">Kategori teratas menunjukkan apa yang berhasil terjual pada filter ini, bukan otomatis ukuran permintaan pasar total.</p></div><div class="card"><h3 style="margin-top:0">Repeat Customer Signal</h3><div class="insight-value">'+pct(repeatShare)+'</div><p>'+repeat.length+' customer tercatat melakukan lebih dari satu transaksi dari '+customers.size+' customer bernama.</p><p class="kpi-note">Angka ini dipengaruhi kelengkapan nama customer dan rentang periode; bukan ukuran retensi cohort yang sempurna.</p><h3>Implikasi tindakan</h3><ul><li>Jika repeat rendah, evaluasi pengalaman belanja, follow-up, dan komunikasi komunitas.</li><li>Jika kategori dominan, pertahankan ketersediaan dan gunakan sebagai pintu cross-category.</li><li>Jika ATV/UPT tertahan, periksa daya beli, relevansi produk pelengkap, dan struktur pilihan harga.</li></ul></div></div>'+
+ '<div class="section-heading"><h2>30-Day External Action Plan</h2><p>Ritme kerja yang bisa dijalankan Store Leader dan tim tanpa mengarang data pasar.</p></div><div class="priority-list"><article class="priority-item"><h3>Minggu 1 · Market Mapping</h3><ol><li>Petakan 3 kompetitor langsung dan 2 marketplace untuk kategori utama.</li><li>Catat harga publik, pilihan produk, promo, layanan, serta keunggulan yang terverifikasi.</li><li>Mulai pencatatan traffic, sumber kunjungan, kebutuhan pelanggan, dan lost sales.</li></ol><b class="action-kpi">Output: competitor map + baseline traffic dan conversion.</b></article><article class="priority-item"><h3>Minggu 2 · Customer & Basket Opportunity</h3><ol><li>Analisis 20 interaksi pelanggan dan 20 struk untuk menemukan kebutuhan serta produk pendamping yang relevan.</li><li>Uji display aktivitas dan rekomendasi good-better-best pada kategori terpilih.</li><li>Catat dampaknya pada transaksi, ATV, UPT, dan feedback pelanggan.</li></ol><b class="action-kpi">Output: 2 eksperimen penjualan dengan hasil terukur.</b></article><article class="priority-item"><h3>Minggu 3 · Local Activation</h3><ol><li>Jalankan konten lokal dan aktivasi komunitas yang relevan dengan agenda outdoor Sidoarjo.</li><li>Gunakan kode sumber sederhana atau pertanyaan “tahu toko dari mana?” untuk mengukur kunjungan.</li><li>Pastikan stok, ukuran, dan informasi promo valid sebelum publikasi.</li></ol><b class="action-kpi">Output: leads, kunjungan, dan transaksi dari aktivasi.</b></article><article class="priority-item"><h3>Minggu 4 · Review & Scale</h3><ol><li>Bandingkan baseline dan hasil eksperimen: traffic, conversion, transaksi, ATV, UPT, dan sales.</li><li>Pertahankan aktivitas yang memberi hasil; hentikan atau ubah aktivitas tanpa dampak.</li><li>Tetapkan agenda bulan berikutnya berdasarkan bukti dan kalender momentum.</li></ol><b class="action-kpi">Output: keputusan scale-up dan prioritas bulan berikutnya.</b></article></div>'+
+ '<div class="card" style="margin-top:14px;background:#f5f8fc"><b>Catatan metodologi</b><p class="kpi-note">Dashboard tidak memiliki data live kompetitor, daya beli, traffic eksternal, cuaca, atau tren pasar. Karena itu, faktor di atas disajikan sebagai kerangka strategic retail dan daftar validasi lapangan, bukan hasil riset pasar real-time. Lengkapi dengan observasi, data traffic, survei singkat, dan sumber publik sebelum mengambil keputusan.</p></div>';
+}
+
 function render(){
  if(!sourceRows.length)return;
  const month=$('month').value;if(!month)return;
@@ -723,6 +765,7 @@ function render(){
  renderRepeatCustomers(rows);
  renderCustomerDetail(rows,mtd);
  renderStrategicAndProblems();
+ renderExternalStrategic();
  const detail=new Map();rows.forEach(r=>{
   const a=clean(r['Category Lv.3'])||'(Tidak diisi)',b=clean(r['Category Lv.4'])||'(Tidak diisi)',k=a+'|||'+b;
   const x=detail.get(k)||{a,b,qty:0,sales:0};x.qty+=r._qty;x.sales+=r._net;detail.set(k,x);
@@ -733,8 +776,8 @@ function render(){
 document.querySelectorAll('.report-tab').forEach(btn=>btn.addEventListener('click',()=>{
  const tab=btn.dataset.tab;
  document.querySelectorAll('.report-tab').forEach(x=>x.classList.toggle('active',x===btn));
- document.querySelectorAll('.report-tab-panel').forEach(x=>{const active=x.id===(tab==='dashboard'?'dashboardTab':tab==='strategic'?'strategicTab':'problemsTab');x.hidden=!active;x.classList.toggle('active',active)});
- if(tab!=='dashboard')renderStrategicAndProblems();
+ document.querySelectorAll('.report-tab-panel').forEach(x=>{const panelId=tab==='dashboard'?'dashboardTab':tab==='strategic'?'strategicTab':tab==='external'?'externalTab':'problemsTab';const active=x.id===panelId;x.hidden=!active;x.classList.toggle('active',active)});
+ if(tab!=='dashboard'){renderStrategicAndProblems();renderExternalStrategic();}
 }));
 
 $('file').addEventListener('change',async e=>{
