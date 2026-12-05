@@ -256,7 +256,7 @@ td{border-bottom-color:#e8eef6}
 </section>
 <section class="grid2">
  <div class="card"><h2>Target & Kontribusi Sales per Hari <span class="sub">· Desember 2026</span></h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th class="num">Sales Harian</th><th class="num">Sales Kumulatif</th><th class="num">Target Harian</th><th class="num">Target Kumulatif</th><th class="num">Kontribusi Target</th><th class="num">Pencapaian Target Harian</th></tr></thead><tbody id="daily"></tbody></table></div></div>
- <div class="card"><h2>Sales Person <span class="sub">· berdasarkan Order Amount</span></h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Sales Person</th><th class="num">Sales MTD</th><th class="num">Sales 1–Hari Berjalan</th><th class="num">Sales Hari Ini</th><th class="num">Transaksi</th><th class="num">Basket Size</th><th class="num">Qty</th></tr></thead><tbody id="people"></tbody></table></div></div>
+ <div class="card"><h2>Sales Person <span class="sub">· berdasarkan Order Amount</span></h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Sales Person</th><th class="num">Total Sales Bulan</th><th class="num">Sales 1–Hari Berjalan</th><th class="num">Sales Hari Ini</th><th class="num">Transaksi</th><th class="num">Basket Size</th><th class="num">Qty</th></tr></thead><tbody id="people"></tbody></table></div></div>
 </section>
 <section class="grid2">
  <div class="card"><h2>Best Sales Category Lv.3</h2><div id="cat3"></div></div>
@@ -806,7 +806,8 @@ function render(){
   const personCutoffSales=subset.filter(r=>Number(keyDate(r._date).slice(8,10))<=periodCutoff).reduce((s,r)=>s+(r._net||0),0);
   const personTodaySales=subset.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+(r._net||0),0);
   const personInvoices=new Set(subset.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
-  const personBasket=personInvoices.size?val/personInvoices.size:0;
+  const personCutoffInvoices=new Set(subset.filter(r=>Number(keyDate(r._date).slice(8,10))<=periodCutoff).map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
+  const personBasket=personCutoffInvoices.size?personCutoffSales/personCutoffInvoices.size:0;
   return '<tr data-sales="'+esc(name)+'" class="'+(selectedSalesPerson===name?'selected-sales':'')+'"><td>'+(i+1)+'</td><td><b>'+esc(name)+'</b> ↗</td><td class="num"><b>'+rupiah(val)+'</b></td><td class="num"><b>'+rupiah(personCutoffSales)+'</b></td><td class="num">'+rupiah(personTodaySales)+'</td><td class="num">'+number(personInvoices.size)+'</td><td class="num">'+rupiah(personBasket)+'</td><td class="num">'+number(subset.reduce((s,r)=>s+r._qty,0))+'</td></tr>';
  }).join('')||'<tr><td colspan="8" class="empty">Tidak ada data</td></tr>';
 
