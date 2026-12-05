@@ -446,7 +446,7 @@ function parseCSV(text){
  return rows;
 }
 function headerIndex(rows){
- return rows.findIndex(r=>r.some(x=>norm(x)==='order date')&&r.some(x=>norm(x)==='net amount'));
+ return rows.findIndex(r=>r.some(x=>norm(x)==='order date')&&r.some(x=>norm(x)==='order amount'));
 }
 function loadRows(rows,name){
  const hi=headerIndex(rows);
