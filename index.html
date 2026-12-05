@@ -255,8 +255,8 @@ td{border-bottom-color:#e8eef6}
  <h2>Detail Transaksi dan Produk</h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th>Invoice</th><th>Produk</th><th>Category Lv.3</th><th>Category Lv.4</th><th class="num">Qty</th><th class="num">Order Amount</th></tr></thead><tbody id="salesTransactions"></tbody></table></div>
 </section>
 <section class="grid2">
- <div class="card"><h2>Target & Kontribusi Sales per Hari <span class="sub">· Desember 2026</span></h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th class="num">Sales Aktual</th><th class="num">Target Harian</th><th class="num">Target Kumulatif</th><th class="num">Kontribusi Target</th><th class="num">Pencapaian Target Harian</th></tr></thead><tbody id="daily"></tbody></table></div></div>
- <div class="card"><h2>Sales Person <span class="sub">· berdasarkan Order Amount</span></h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Sales Person</th><th class="num">Sales</th><th class="num">Qty</th></tr></thead><tbody id="people"></tbody></table></div></div>
+ <div class="card"><h2>Target & Kontribusi Sales per Hari <span class="sub">· Desember 2026</span></h2><div class="table-wrap"><table><thead><tr><th>Tanggal</th><th class="num">Sales Harian</th><th class="num">Sales Kumulatif</th><th class="num">Target Harian</th><th class="num">Target Kumulatif</th><th class="num">Kontribusi Target</th><th class="num">Pencapaian Target Harian</th></tr></thead><tbody id="daily"></tbody></table></div></div>
+ <div class="card"><h2>Sales Person <span class="sub">· berdasarkan Order Amount</span></h2><div class="table-wrap"><table><thead><tr><th>#</th><th>Sales Person</th><th class="num">Sales MTD</th><th class="num">Sales 1–Hari Berjalan</th><th class="num">Sales Hari Ini</th><th class="num">Transaksi</th><th class="num">Basket Size</th><th class="num">Qty</th></tr></thead><tbody id="people"></tbody></table></div></div>
 </section>
 <section class="grid2">
  <div class="card"><h2>Best Sales Category Lv.3</h2><div id="cat3"></div></div>
@@ -770,18 +770,19 @@ function render(){
   :monthlyTarget*periodCutoff/new Date(yy,mm,0).getDate();
  const remainingDailyTarget=Math.max(0,monthlyTarget-targetToDate);
  const salesLandingForecast=salesToDate+remainingDailyTarget;
- let dailyHtml='',cumulativeTargetRunning=0;
+ let dailyHtml='',cumulativeTargetRunning=0,cumulativeSalesRunning=0;
  for(let day=1;day<=lastDay;day++){
   const k=yy+'-'+String(mm).padStart(2,'0')+'-'+String(day).padStart(2,'0'),v=daily.get(k)||0;
   const isDecember2026=month==='2026-12';
   const dailyContribution=isDecember2026?decemberDailyPct[day-1]:100/new Date(yy,mm,0).getDate();
   const dailyTarget=isDecember2026?monthlyTarget*dailyContribution/decemberPctTotal:monthlyTarget*dailyContribution/100;
   cumulativeTargetRunning+=dailyTarget;
+  if(day<=periodCutoff)cumulativeSalesRunning+=v;
   const cumulativeTarget=cumulativeTargetRunning;
   const dailyAchievement=dailyTarget>0?v/dailyTarget*100:0;
-  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiahDecimal(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(2)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
+  dailyHtml+='<tr><td>'+String(day).padStart(2,'0')+'/'+String(mm).padStart(2,'0')+'/'+yy+'</td><td class="num">'+rupiah(v)+'</td><td class="num"><b>'+rupiah(cumulativeSalesRunning)+'</b></td><td class="num"><b>'+rupiahDecimal(dailyTarget)+'</b></td><td class="num">'+rupiah(cumulativeTarget)+'</td><td class="num">'+dailyContribution.toFixed(2)+'%</td><td class="num"><b>'+dailyAchievement.toFixed(1)+'%</b></td></tr>';
  }
- $('daily').innerHTML=dailyHtml||'<tr><td colspan="6" class="empty">Tidak ada data</td></tr>';
+ $('daily').innerHTML=dailyHtml||'<tr><td colspan="7" class="empty">Tidak ada data</td></tr>';
  const mtd=rows.reduce((s,r)=>s+r._net,0),overallMtd=baseRows.reduce((s,r)=>s+r._net,0),todaySales=rows.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+r._net,0);
  const invoices=new Set(rows.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
  $('today').textContent=rupiah(todaySales);
@@ -802,8 +803,12 @@ function render(){
  const people=aggregate(baseRows,'Sales Person');
  $('people').innerHTML=people.map(([name,val],i)=>{
   const subset=baseRows.filter(r=>(clean(r['Sales Person'])||'(Tidak diisi)')===name);
-  return '<tr data-sales="'+esc(name)+'" class="'+(selectedSalesPerson===name?'selected-sales':'')+'"><td>'+(i+1)+'</td><td><b>'+esc(name)+'</b> ↗</td><td class="num"><b>'+rupiah(val)+'</b></td><td class="num">'+number(subset.reduce((s,r)=>s+r._qty,0))+'</td></tr>';
- }).join('')||'<tr><td colspan="4" class="empty">Tidak ada data</td></tr>';
+  const personCutoffSales=subset.filter(r=>Number(keyDate(r._date).slice(8,10))<=periodCutoff).reduce((s,r)=>s+(r._net||0),0);
+  const personTodaySales=subset.filter(r=>keyDate(r._date)===currentKey).reduce((s,r)=>s+(r._net||0),0);
+  const personInvoices=new Set(subset.map(r=>clean(r['Invoice No']||r['Order No'])).filter(Boolean));
+  const personBasket=personInvoices.size?val/personInvoices.size:0;
+  return '<tr data-sales="'+esc(name)+'" class="'+(selectedSalesPerson===name?'selected-sales':'')+'"><td>'+(i+1)+'</td><td><b>'+esc(name)+'</b> ↗</td><td class="num"><b>'+rupiah(val)+'</b></td><td class="num"><b>'+rupiah(personCutoffSales)+'</b></td><td class="num">'+rupiah(personTodaySales)+'</td><td class="num">'+number(personInvoices.size)+'</td><td class="num">'+rupiah(personBasket)+'</td><td class="num">'+number(subset.reduce((s,r)=>s+r._qty,0))+'</td></tr>';
+ }).join('')||'<tr><td colspan="8" class="empty">Tidak ada data</td></tr>';
 
  if(selectedSalesPerson){
   $('salesDetail').hidden=false;
